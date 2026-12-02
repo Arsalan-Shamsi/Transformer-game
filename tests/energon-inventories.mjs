@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';
+import * as T from '../dist/vendor/three.module.min.js';
+import {createTransformerVitals} from '../dist/transformer-vitals.js';
+import {createMissionResources} from '../dist/mission-resources.js';
+import {createEnergonInventory} from '../dist/energon-inventory.js';
+import {createWorldLayout} from '../dist/world-layout.js';
+const ids=['optimus','ironhide','omega','megatron'],vitals=createTransformerVitals(ids.map(id=>({id}))),scene=new T.Scene(),resources=createMissionResources(T,{scene,layout:createWorldLayout(T)}),roots=new Map(),bags=new Map(),forms=new Map();
+for(const [i,id]of ids.entries()){const r=new T.Group();r.position.set(8000+i*100,0,0);roots.set(id,r);scene.add(r);forms.set(id,0);bags.set(id,{metal:0,pieces:0,cubes:0});}
+let current='optimus',drinks=[];
+const adapter={current:()=>current,actors:()=>ids.map(id=>({id})),rootFor:id=>roots.get(id),ready:()=>true,form:id=>forms.get(id),busy:()=>false};
+const inventory=createEnergonInventory({vitals,resources,adapter,bagFor:id=>bags.get(id),onDrink:id=>drinks.push(id)});
+const cube=resources.nodes.find(n=>n.type==='cubes'),piece=resources.nodes.find(n=>n.type==='pieces');
+const position=(id,node,dx=0,dy=0)=>roots.get(id).position.copy(node.position).add(new T.Vector3(dx,dy-.72,0));
+position('ironhide',cube,1);position('optimus',cube,2.5);inventory.collectNearby();
+assert.equal(bags.get('ironhide').cubes,1,'the nearest Transformer owns the pickup');assert.equal(bags.get('optimus').cubes,0,'NPC pickups never enter the controlled Transformer’s inventory');
+inventory.collectNearby();assert.equal(bags.get('ironhide').cubes,1,'one cube cannot be claimed twice');
+position('megatron',piece,0,200);inventory.collectNearby();assert.equal(bags.get('megatron').pieces,0,'high aircraft cannot collect supplies on the ground');
+position('megatron',piece);inventory.collectNearby();assert.equal(bags.get('megatron').pieces,1,'the same collection rule applies to Decepticons');
+const health=vitals.get('ironhide').health;vitals.get('ironhide').energy=vitals.get('ironhide').maxEnergy*.3;inventory.update(.1);
+assert.equal(bags.get('ironhide').cubes,0);assert.ok(Math.abs(vitals.get('ironhide').energy/vitals.get('ironhide').maxEnergy-.55)<1e-9);assert.equal(vitals.get('ironhide').health,health);assert.ok(drinks.includes('ironhide'),'a low-energy teammate chooses to drink their own cube');
+vitals.get('optimus').energy=0;bags.get('ironhide').cubes=1;assert.equal(inventory.drink('optimus'),false,'a Transformer cannot drink another Transformer’s inventory');
+bags.get('optimus').cubes=1;inventory.update(.1);assert.equal(bags.get('optimus').cubes,1,'the player keeps manual control of their own cube use');assert.equal(inventory.drink('optimus'),true);assert.equal(vitals.get('optimus').energy/vitals.get('optimus').maxEnergy,.25);
+current='ironhide';assert.equal(bags.get('optimus').cubes,0);assert.equal(bags.get('ironhide').cubes,1,'switching control never transfers inventories');current='optimus';
+forms.set('omega',1);roots.get('omega').position.set(9000,0,0);roots.get('optimus').position.set(9004,0,0);bags.get('optimus').pieces=1;
+assert.equal(inventory.startRefine('optimus'),true);assert.equal(inventory.startRefine('optimus'),false,'one piece cannot start two simultaneous refinements');inventory.update(3.5);assert.equal(bags.get('optimus').pieces,0);assert.equal(bags.get('optimus').cubes,0,'the output emerges into the world instead of the producer’s inventory');const output=resources.nodes.find(n=>n.source==='refinery');assert.ok(output);resources.update(1.5,1.5);roots.get('optimus').position.copy(output.position);roots.get('optimus').position.y=output.floor;inventory.collectNearby();assert.equal(bags.get('optimus').cubes,1,'a finished cube enters inventory only after physical pickup');
+bags.get('optimus').pieces=1;inventory.startRefine('optimus');roots.get('optimus').position.x+=50;inventory.update(.1);assert.equal(bags.get('optimus').pieces,1);assert.equal(bags.get('optimus').cubes,1,'leaving the base refunds an unfinished piece without generating a cube');
+console.log('PASS: automatic proximity collection, single owner, Decepticon and height checks, private drinking, inventory switching and physical refinery output with safe cancellation.');

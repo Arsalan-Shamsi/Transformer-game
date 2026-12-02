@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import * as T from '../dist/vendor/three.module.min.js';
+import {getScene,getElement,frames,key} from './startup.mjs';
+const scene=getScene(),weapons=scene.userData.weapons,battle=scene.userData.battle;
+assert.equal(weapons.entries.size,193);assert.equal(weapons.entries.get('megatron').profile.kind,'arm');assert.equal(weapons.entries.get('shockwave').profile.kind,'left');assert.equal(weapons.entries.get('starscream').mounts.length,2);
+const e=weapons.entries.get('optimus');assert(e.group.visible);const start=e.mounts[0].gun.position.clone();weapons.fire('optimus',new T.Vector3(0,3,60));frames(6);assert(e.mounts[0].flash.visible);assert(e.group.userData.recoil>0);assert(e.mounts[0].gun.position.distanceTo(start)>.1,'weapon follows an aiming arm');assert(weapons.muzzle('optimus').toArray().every(Number.isFinite));assert(e.group.userData.joints.includes('elbow'));frames(120);assert(!e.mounts[0].flash.visible);assert(!e.group.userData.aiming);
+const click=id=>getElement(id).events.get('click')();key('KeyM');key('KeyM',false);click('experience-battle');click('start-s1');frames(2);
+assert(battle.nextEncounter-battle.time>=175);assert(battle.nextCityRaid-battle.time>=895);
+for(const a of battle.actors.values())assert.notEqual(a.state,'raiding');
+const hp=scene.userData.missions.vitals.get('optimus').health;
+const meg=battle.actors.get('megatron'),player=scene.getObjectByName('Player');meg.root.position.copy(player.position).add(new T.Vector3(10,0,20));meg.state='roaming';meg.until=battle.time+1000;frames(90);assert.equal(scene.userData.missions.vitals.get('optimus').health,hp,'peaceful roaming does not open fire');assert.notEqual(meg.root.userData.battleState,'attacking');
+battle.damage('megatron',1,'optimus');frames(2);assert(meg.retaliateUntil>battle.time,'attacked units can defend themselves');
+const seekerActor=battle.actors.get('starscream');seekerActor.state='planning';seekerActor.until=battle.time+100;frames(150);
+const seeker=weapons.entries.get('starscream');weapons.fire('starscream',player.position.clone().add(new T.Vector3(0,3,0)));frames(4);assert(seeker.mounts.every(m=>m.flash.visible),'both null rays flash');assert(seeker.mounts[0].gun.position.x<0&&seeker.mounts[1].gun.position.x>0,'arm weapons remain on opposite arms');
+click('vehicle-tab');frames(125);assert(!weapons.canFire('optimus'));assert(!weapons.entries.get('optimus').group.visible,'handheld rifle stows during vehicle transformation');
+console.log('PASS: weapons for every character, signature mounts, visible muzzle flashes/recoil/aiming/recovery, rare global raids and non-aggressive roaming.');

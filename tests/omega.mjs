@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import * as T from '../dist/vendor/three.module.min.js';
+import {createOmegaSupreme} from '../dist/omega-supreme.js';
+import {frames,key,getScene,getElement as el} from './startup.mjs';
+const testRig=createOmegaSupreme(T);
+const boundsAt=blend=>{testRig.update(blend);testRig.group.updateMatrixWorld(true);return new T.Box3().setFromObject(testRig.group);};
+const robotSize=boundsAt(0).getSize(new T.Vector3()),baseBounds=boundsAt(1),baseSize=baseBounds.getSize(new T.Vector3());
+assert.ok(robotSize.y>33&&robotSize.y<38,'Omega has titan height');assert.ok(baseSize.x>12&&baseSize.y<robotSize.y*.65,'base spreads out below robot height');assert.ok(baseBounds.min.y>=0,'base panels stay above ground');
+assert.equal(testRig.cannon.userData.enabled,false);assert.ok(testRig.muzzle&&testRig.aimCannon,'model exposes its muzzle and aiming pose');
+for(const blend of [0,.15,.5,.9,1]){testRig.update(blend,2,9);testRig.group.updateMatrixWorld(true);testRig.group.traverse(o=>assert.ok([...o.position,...o.quaternion,...o.scale,...o.matrixWorld.elements].every(Number.isFinite),'every model pose stays finite'));}
+const scene=getScene(),player=scene.children.find(o=>o.name==='Player');
+const find=name=>{let result;scene.traverse(o=>{if(o.name===name)result=o;});return result;};
+const visible=model=>{for(let p=model;p;p=p.parent)if(!p.visible)return false;return true;};
+const tap=code=>{key(code);key(code,false);},click=id=>el(id).events.get('click')();
+const omega=find('Omega Supreme'),cannon=find('Omega Supreme laser cannon'),claw=find('Omega Supreme claw');
+assert.ok(omega&&cannon&&claw&&visible(omega),'Omega joins the starting Autobot formation with both arm attachments');assert.equal(cannon.userData.enabled,false);
+for(let i=0;i<5;i++){tap('KeyS');frames(10);}assert.equal(el('character-name').textContent,'OMEGA SUPREME');assert.equal(omega.parent,player);assert.equal(el('omega-status').hidden,false);assert.equal(cannon.userData.enabled,true,'controlled robot arms its cannon');assert.equal(el('combine-panel').hidden,true);
+assert.equal(el('buddy-name').textContent,'JAZZ');assert.equal(el('vehicle-tab-label').textContent,'ROCKET BASE');assert.equal(el('jet-tab').hidden,true);
+tap('Home');frames(5);const before=player.position.clone();key('KeyW');frames(80);key('KeyW',false);frames(50);assert.ok(player.position.distanceTo(before)>6,'giant walks under player control');
+const cannonBefore=cannon.getWorldPosition(new T.Vector3());key('KeyA');frames(35);key('KeyA',false);frames(40);assert.ok(cannon.getWorldPosition(new T.Vector3()).distanceTo(cannonBefore)>2,'cannon remains physically attached during movement');
+tap('Home');frames(10);tap('KeyT');tap('KeyS');frames(50);assert.equal(el('character-name').textContent,'OMEGA SUPREME','switching locks during the unfolding animation');assert.equal(el('mode-label').textContent,'TRANSFORMING');frames(170);assert.equal(el('mode-label').textContent,'ROCKET BASE MODE');assert.equal(omega.userData.form,'rocket base');
+const anchored=player.position.clone();key('KeyW');key('KeyD');key('ShiftLeft');frames(70);key('KeyW',false);key('KeyD',false);key('ShiftLeft',false);assert.ok(player.position.distanceTo(anchored)<.05,'base stays planted');assert.equal(el('speed').textContent,0);assert.equal(cannon.userData.enabled,false);
+// The cannon stays stowed while Omega is a rocket base.
+const count=()=>{let n=0;scene.traverse(()=>n++);return n;},objects=count();for(const code of ['Space','KeyF','KeyR','KeyL'])tap(code);frames(20);assert.equal(count(),objects);assert.equal(cannon.userData.enabled,false);
+click('robot-tab');frames(220);assert.equal(el('mode-label').textContent,'ROBOT MODE');assert.equal(omega.userData.form,'robot');
+tap('KeyS');frames(40);assert.equal(el('character-name').textContent,'JAZZ');assert.ok(visible(omega));assert.equal(el('omega-status').hidden,true);
+tap('KeyT');frames(110);assert.equal(el('mode-label').textContent,'RACE CAR MODE');assert.equal(omega.userData.form,'robot','Omega follows a vehicle convoy in robot form');key('KeyW');frames(100);key('KeyW',false);frames(120);assert.ok(omega.parent.position.distanceTo(player.position)<115,'Omega keeps following the squad');
+tap('Digit2');frames(20);assert.ok(!visible(omega));assert.equal(el('character-name').textContent,'BLITZWING');tap('Digit1');frames(20);assert.ok(visible(omega));assert.equal(omega.userData.form,'robot');
+for(let i=0;i<5;i++){tap('KeyS');frames(15);}tap('KeyT');frames(35);tap('Digit2');frames(30);tap('Digit1');frames(30);assert.equal(omega.userData.form,'robot','faction changes cleanly cancel a partial base transformation');assert.equal(cannon.userData.enabled,false);
+console.log('PASS: titan model, cannon/claw attachments and base stowage, twelve-Autobot S cycle, walking and following, robot/base transformation, anchored base, input isolation, convoy behavior, and faction cleanup.');

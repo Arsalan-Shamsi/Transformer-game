@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {frames,key,getScene,getElement as el} from './startup.mjs';
+const scene=getScene(),m=scene.userData.missions,models=scene.userData.transformerModels,player=scene.children.find(o=>o.name==='Player');
+const click=id=>el(id).events.get('click')(),tap=code=>{key(code);key(code,false);},remote=(number='Digit2')=>{key(number);assert.equal(player.userData.actor,'optimus','holding the modifier does not switch faction');tap('KeyT');key(number,false);};
+click('start-g1');frames(1);for(const id of m.vitals.stats.keys())m.bagFor(id).pieces=0;for(const n of m.resources.nodes)if(n.type==='pieces'){n.available=false;n.cooldown=Infinity;}
+const anchor=models.omega.parent.position.clone();remote();assert.equal(player.userData.actor,'optimus');assert.equal(m.jobs.get('omega')?.type,'omega-base');frames(230);
+assert.equal(m.adapter.form('omega'),1);assert.ok(m.adapter.ready('omega'));assert.equal(m.adapter.form('optimus'),0,'the current Transformer does not transform with the remote chord');assert.ok(Math.hypot(models.omega.parent.position.x-anchor.x,models.omega.parent.position.z-anchor.z)<.1,'the deployed base holds its own location');
+player.position.copy(models.omega.parent.position);player.position.x-=21;player.position.z+=9;frames(2);
+for(const n of m.resources.nodes)if(n.type==='cubes'&&Math.hypot(n.position.x-player.position.x,n.position.z-player.position.z)<5){n.available=false;n.cooldown=240;}
+m.bagFor('optimus').pieces=1;m.bagFor('optimus').cubes=0;tap('KeyE');assert.ok(m.inventory.refining.has('optimus'));frames(280);assert.equal(m.bagFor('optimus').pieces,0);assert.equal(m.bagFor('optimus').cubes,0);const output=m.resources.nodes.find(n=>n.source==='refinery'&&n.contributor==='optimus');assert.ok(output,'remote-base production emits a real cube');frames(120);player.position.copy(output.position);player.position.y=output.floor;frames(12);assert.equal(m.bagFor('optimus').cubes,1);assert.equal(m.resources.stock.cubes,0,'only physical pickup places the output in inventory');
+tap('KeyI');assert.equal(el('inventory-panel').hidden,false);assert.ok(el('inventory-owners').innerHTML.includes('Ironhide'));tap('KeyI');assert.equal(el('inventory-panel').hidden,true);
+m.bagFor('ironhide').cubes=2;tap('KeyS');assert.equal(player.userData.actor,'ironhide');assert.equal(m.bagFor('ironhide').cubes,2);assert.equal(m.bagFor('optimus').cubes,1,'S changes which inventory is shown without transferring supplies');
+click('pick-optimus');const iron=m.vitals.get('ironhide');iron.energy=iron.maxEnergy*.3;frames(10);assert.equal(m.bagFor('ironhide').cubes,1);assert.ok(iron.energy/iron.maxEnergy>.54);assert.equal(m.bagFor('optimus').cubes,1,'a teammate drinks independently from their own supply');
+remote();frames(230);assert.equal(m.adapter.form('omega'),0);assert.ok(!m.jobs.has('omega'),'another chord releases Omega back to the formation');
+tap('Digit2');assert.equal(player.userData.actor,'blitzwing','standalone 2 still selects Decepticons');click('pick-soundwave');frames(2);key('Digit2');tap('KeyR');key('Digit2',false);frames(2);assert.equal(player.userData.actor,'soundwave');assert.equal(models.rumble.userData.stored,false,'Soundwave’s 2 + R remains intact');
+click('start-all');click('choose-optimus');frames(1);remote('Numpad2');frames(230);assert.equal(m.adapter.form('omega'),1,'the command also works in the expanded preset with numpad 2');assert.equal(Object.keys(models).length,193);
+assert.equal(m.bagFor('optimus').cubes,1,'inventories persist across faction and preset changes');
+console.log('PASS: 2 + T remote base and return, own-piece refining, inventory drawer, S ownership, teammate self-use, standalone 2, original 2 + R, numpad modifier and both presets.');

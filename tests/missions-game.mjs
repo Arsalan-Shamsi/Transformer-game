@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {frames,key,getScene,getElement as el} from './startup.mjs';
+const scene=getScene(),m=scene.userData.missions,models=scene.userData.transformerModels,player=scene.children.find(o=>o.name==='Player');
+assert.equal(m.vitals.stats.size,193);assert.ok(el('vital-pick-scorponok').innerHTML.includes('HEALTH'));
+key('KeyJ');key('KeyJ',false);assert.equal(el('mission-panel').hidden,false);assert.ok(el('mission-types').innerHTML.includes('Gather metal'));key('Escape');key('Escape',false);assert.equal(el('mission-panel').hidden,true);
+key('KeyJ');key('KeyJ',false);el('mission-crew').events.get('change')({target:{dataset:{crew:'ironhide'},checked:true}});assert.equal(el('mission-dispatch').disabled,false,'choosing a worker immediately enables dispatch');el('mission-dispatch').events.get('click')();key('Escape');key('Escape',false);assert.ok(m.jobs.has('ironhide'),'the mission UI dispatches the selected worker');const j=m.jobs.get('ironhide'),node=m.resources.nodes.find(n=>n.type==='metal'&&n.position.x>130&&n.position.x<300);j.phase='travel';j.node=node;node.reservedBy='ironhide';
+const initial=models.ironhide.parent.position.clone(),controlled=player.position.clone();frames(110);
+assert.equal(player.userData.actor,'optimus');assert.ok(player.position.distanceTo(controlled)<1,'the player remains in control while mission workers leave');assert.ok(models.ironhide.parent.position.distanceTo(initial)>4,'a dispatched worker physically travels independently');assert.equal(models.ironhide.parent.userData.desiredForm,1,'the worker independently transforms for its road mission');
+m.recall('ironhide');assert.ok(!m.jobs.has('ironhide'));assert.equal(node.reservedBy,null);
+const v=m.vitals.get('optimus');v.energy=0;v.state='exhausted';key('KeyW');frames(3);key('KeyW',false);assert.ok(m.jobs.get('ratchet')?.type==='rescue');const stopped=player.position.clone();frames(3);assert.ok(player.position.distanceTo(stopped)<.01,'zero energy disables movement');
+m.bagFor('optimus').cubes=1;key('KeyQ');key('KeyQ',false);assert.ok(Math.abs(v.energy/v.maxEnergy-.25)<1e-8);frames(1);assert.equal(m.isExhausted('optimus'),false);
+scene.userData.followerStates.find(s=>s.root.userData.actor==='ratchet').root.position.copy(m.resources.depot);m.cancelAll();
+console.log('PASS: mission button, per-character bars, real independent transformation/travel, recall, player exhaustion and Q drinking in the game controller.');
