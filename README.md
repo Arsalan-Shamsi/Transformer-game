@@ -1,18 +1,12 @@
-# Download and run this project
+# Local combat-engine review build
 
-This is the complete browser game source from published version 32.
+This review build adds a code-only combat decision engine to the existing game. Uploading this source to GitHub does not deploy or change the live game.
 
-## Run on your computer
+To review it, extract the complete project and open a terminal in this folder. On Windows run `py -m http.server 8000 --directory dist`. On macOS/Linux run `python3 -m http.server 8000 --directory dist`. Open http://localhost:8000 in a browser with WebGL enabled. Keep the terminal running while playing. Opening index.html directly from a file browser will not load JavaScript modules correctly.
 
-Install Python 3 if needed, then open a terminal in this project folder. On Windows run `py -m http.server 8000 --directory dist`. On macOS/Linux run `python3 -m http.server 8000 --directory dist`. Open http://localhost:8000 in a browser with WebGL enabled. Keep the terminal running while playing.
+Choose Battle Mode and a roster, find an opposing Transformer, and fire with X or Shift + left click. Watch enemies change form and evade, and companions move into combat positions. The battle panel reports up to two companions’ current decisions. Missions and Ratchet’s repairs still take priority. M lets you start a fresh battle or return to Free Roam.
 
-The playable entry point is `dist/index.html`. Serve the complete `dist` folder; do not open the HTML by double-clicking it, because the game uses JavaScript modules. Three.js and its license are included in `dist/vendor`.
-
-## Upload to GitHub yourself
-
-Extract this ZIP first. Open the extracted folder. Upload README.md and the entire dist folder as the first batch, keeping dist intact. Commit that batch. Then use Add file / Upload files to upload docs and tests as the second batch, and commit again. GitHub accepts up to 100 files in a browser upload; this project uses two batches. Upload the extracted files, not the ZIP, and do not upload the enclosing Transformers-game folder.
-
-The existing hosted game is https://optimus-grassland-arsalan.arsalan-h-shamsi.chatgpt.site . This source export does not change that site or anything on GitHub.
+The engine uses local sight, short-term memory, cover, flanking roles, bounded obstacle navigation and actual weapon rays. There are no model/API requests or extra dependencies. Existing weapon damage, health and rare surprise-attack timers remain unchanged. See [the engine guide](docs/combat-engine.md) for tuning and verification.
 
 ---
 

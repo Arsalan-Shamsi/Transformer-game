@@ -1,9 +1,10 @@
 import {createEnemyTactics} from './enemy-tactics.js';
+import {createCombatBrain} from './combat-brain.js';
 
 // Open-world skirmishes run independently of the future story campaign.
 export function createBattleMode(T,{scene,layout,world,definitions,models,adapter,document}){
   const root=new T.Group();root.name='Battle encounters';scene.add(root);
-  const actors=new Map(),destroyed=new Set(),history=[],beams=[];
+  const actors=new Map(),destroyed=new Set(),history=[],beams=[],companionOrders=new Map(),companionActors=new Map();
   const defById=new Map(definitions.map(d=>[d.id,d]));
   const bases={autobot:new T.Vector3(-80,0,100),decepticon:new T.Vector3(-1100,0,145)};
   const poi=[[150,30],[330,15],[-260,-40],[-840,0],[-1540,-100],[-1990,210],[940,0],[1130,-190],[1510,190],[1890,-380],[2080,380]];
@@ -29,14 +30,52 @@ export function createBattleMode(T,{scene,layout,world,definitions,models,adapte
     if(adapter.blocked?.(a,b))return false;
     const n=Math.ceil(length/10);for(let i=1;i<n;i++){const p=a.clone().lerp(b,i/n);if(p.y<layout.height(p.x,p.z)+.25)return false;const r=Math.hypot(p.x,p.z);if(r>420&&r<740&&Math.abs(p.z)>45&&p.y<280)return false;}return true;
   }
+  const brain=createCombatBrain(T,{world,layout,adapter,definition:def,anchor,lineClear});
   const tactics=createEnemyTactics(T,{adapter,world,layout,definition:def,actors:enemies,allies,anchor,lineClear,now:()=>time});
-  function tracer(a,b,side,id){if(id){adapter.fire?.(id,b);a=adapter.muzzle?.(id)||a;}tactics.incomingFire(a,b,id);const beam=beams.find(x=>x.until<=time)||beams[0],delta=b.clone().sub(a);beam.until=time+.13;beam.mesh.visible=true;beam.mesh.material=side==='autobot'?matA:matD;beam.mesh.position.copy(a).add(b).multiplyScalar(.5);beam.mesh.quaternion.setFromUnitVectors(up,delta.clone().normalize());beam.mesh.scale.set(1,delta.length(),1);}
-  function damage(id,amount,attacker=null){if(!enabled||!alive(id)||!Number.isFinite(amount)||amount<=0)return false;const s=vital(id);if(!s)return false;s.health=Math.max(0,s.health-amount);const unit=actors.get(id);if(unit&&attacker){const attackerRoot=tactics.attackerRoot(attacker);if(attackerRoot)tactics.react(unit,anchor(attacker,attackerRoot),attacker);}if(!s.health){s.state='destroyed';destroyed.add(id);adapter.onDestroyed(id);const a=actors.get(id);if(a)a.root.visible=false;alert(def(id).name+' has been destroyed.');}return true;}
-  function allies(){return adapter.allies().filter(a=>alive(a.id)&&a.root.visible);}
+  const escortTactics=createEnemyTactics(T,{adapter,world,layout,definition:def,actors:()=>allies().filter(a=>a.id!==adapter.current()),allies:enemies,anchor,lineClear,now:()=>time});
+  function tracer(a,b,side,id){if(id){adapter.fire?.(id,b);a=adapter.muzzle?.(id)||a;}tactics.incomingFire(a,b,id);escortTactics.incomingFire(a,b,id);brain.observeShot(a,b,id,all(),time);const beam=beams.find(x=>x.until<=time)||beams[0],delta=b.clone().sub(a);beam.until=time+.13;beam.mesh.visible=true;beam.mesh.material=side==='autobot'?matA:matD;beam.mesh.position.copy(a).add(b).multiplyScalar(.5);beam.mesh.quaternion.setFromUnitVectors(up,delta.clone().normalize());beam.mesh.scale.set(1,delta.length(),1);}
+  function damage(id,amount,attacker=null){
+    if(!enabled||!alive(id)||!Number.isFinite(amount)||amount<=0)return false;
+    const s=vital(id);if(!s)return false;s.health=Math.max(0,s.health-amount);
+    if(attacker){
+      const source=all().find(a=>a.id===attacker);
+      if(source){const from=anchor(attacker,source.root);brain.noteThreat(id,from,attacker,time);const unit=actors.get(id);if(unit)tactics.react(unit,from,attacker);else if(id!==adapter.current()){const ally=allies().find(a=>a.id===id);if(ally)escortTactics.react(ally,from,attacker);}}
+    }
+    if(!s.health){s.state='destroyed';destroyed.add(id);adapter.onDestroyed(id);const a=actors.get(id);if(a)a.root.visible=false;alert(def(id).name+' has been destroyed.');}
+    return true;
+  }
+  function fireNPC(unit,intent){
+    const target=intent?.target;
+    if(!intent?.fire||!target||!target.root.visible||!alive(target.id)||!alive(unit.id)||(adapter.weaponReady?.(unit.id)??true)===false)return false;
+    const from=adapter.muzzle?.(unit.id)||anchor(unit.id,unit.root);
+    const to=brain.shot(unit,target,time),direction=to.clone().sub(from).normalize();
+    let end=to.clone(),hit=null,range=Math.min(230,from.distanceTo(to)+8);
+    const sight=new T.Ray(from,direction);
+    for(const candidate of all()){
+      if(candidate.id===unit.id)continue;
+      const radius=Math.min(18,Math.max(3,(def(candidate.id)?.height||6)*.4));
+      const point=sight.intersectSphere(new T.Sphere(anchor(candidate.id,candidate.root),radius),new T.Vector3());
+      if(point&&point.distanceTo(from)<range){range=point.distanceTo(from);end=point;hit=candidate;}
+    }
+    if(!lineClear(from,end))return false;
+    tracer(from,end,faction(unit.id),unit.id);
+    if(hit&&faction(hit.id)!==faction(unit.id))damage(hit.id,adapter.damageFor?.(unit.id)??150,unit.id);
+    unit.root.userData.lastCombatShot={time,target:target.id,hit:hit?.id||null};
+    return true;
+  }
+
+  function allies(){
+    return adapter.allies().filter(a=>alive(a.id)&&a.root.visible).map(a=>{
+      let unit=companionActors.get(a.id);
+      if(!unit||unit.root!==a.root){unit={...a};companionActors.set(a.id,unit);}
+      return unit;
+    });
+  }
   function enemies(){return [...actors.values()].filter(a=>a.root.visible&&alive(a.id));}
   function all(){return [...allies(),...enemies()];}
   function civilianHit(person){person.fleeUntil=Math.max(person.fleeUntil||0,time+15);person.threat=person.model.position.clone().add(new T.Vector3(0,0,-8));person.incapacitated=true;person.model.visible=false;}
   function reset(){
+    brain.clear();companionOrders.clear();companionActors.clear();
     for(const a of actors.values()){if(models[a.id].parent===a.root)adapter.store(a.id);root.remove(a.root);}actors.clear();
     root.visible=enabled;baseGroup.visible=enabled;if(ui('battle-hud'))ui('battle-hud').hidden=!enabled;
     if(!enabled)return;for(const a of adapter.allies())if(!alive(a.id))a.root.visible=false;
@@ -49,7 +88,7 @@ export function createBattleMode(T,{scene,layout,world,definitions,models,adapte
       const a={id,root:r,velocity:new T.Vector3(),phase:0,wheel:0,state:i%4!==1?'planning':'roaming',until:time+90+random()*180,goal:point(...poi[(i+2)%poi.length]),cooldown:time+3+random()*8};actors.set(id,a);
     }
   }
-  function setEnabled(value){enabled=!!value;for(const s of adapter.vitals().stats.values()){s.health=s.maxHealth;if(s.state==='destroyed')s.state='ready';}destroyed.clear();nextEncounter=time+180+random()*240;nextCityRaid=time+900+random()*900;for(const p of world.life.people){p.incapacitated=false;p.health=100;p.model.visible=true;p.fleeUntil=0;p.threat=null;}reset();}
+  function setEnabled(value){enabled=!!value;shotAt=time-10;for(const s of adapter.vitals().stats.values()){s.health=s.maxHealth;if(s.state==='destroyed')s.state='ready';}destroyed.clear();nextEncounter=time+180+random()*240;nextCityRaid=time+900+random()*900;for(const p of world.life.people){p.incapacitated=false;p.health=100;p.model.visible=true;p.fleeUntil=0;p.threat=null;}reset();}
   function shoot(){
     if(!enabled||time-shotAt<.32||!alive(adapter.current())||!adapter.canFire())return false;shotAt=time;
     const shooter=adapter.current(),from=adapter.muzzle?.(shooter)||anchor(shooter,adapter.player()),direction=adapter.aim().normalize();ray.set(from,direction);
@@ -63,6 +102,7 @@ export function createBattleMode(T,{scene,layout,world,definitions,models,adapte
   function update(dt){
     if(!enabled)return;time+=dt;for(const b of beams)b.mesh.visible=b.until>time;
     if(time>alertUntil&&ui('battle-alert'))ui('battle-alert').textContent='';
+    adapter.player().userData.battleState=time-shotAt<3?'attacking':'controlled';
     const friends=allies(),opponents=enemies();adapter.vitals().tick(dt,opponents.map(a=>({id:a.id,moving:a.velocity.length()>.2})));holo.rotation.y+=dt*.5;let planning=0,raiding=0;
     if(time>=nextEncounter||time>=nextCityRaid){const city=time>=nextCityRaid;const candidates=opponents.filter(a=>a.state!=='raiding'&&(!city||faction(a.id)==='decepticon'));for(const a of candidates.sort(()=>random()-.5).slice(0,city?2:3)){a.state='raiding';a.cityRaid=city;a.until=time+25+random()*20;a.goal=city?point(1130,-190):adapter.player().position.clone();a.until+=dist(a.root.position,a.goal)/20;}if(city)nextCityRaid=time+900+random()*900;else nextEncounter=time+180+random()*240;}
     for(const a of opponents){
@@ -72,47 +112,73 @@ export function createBattleMode(T,{scene,layout,world,definitions,models,adapte
       if(time>a.until){if(a.state==='planning'){a.state='roaming';a.goal=point(...poi[Math.floor(random()*6)]);a.until=time+90+random()*180;}else if(a.state==='returning'&&dist(a.root.position,home)<40){a.state='planning';a.until=time+120+random()*180;}else{a.state='returning';a.until=time+120;}}
       if(a.state==='planning'){planning++;goal=point(home.x+(a.id.length%5-2)*11,home.z+(a.id.length%3)*9);}
       else if(a.state==='returning')goal=point(home.x,home.z);
-      // Being shot overrides planning and the trip home, as well as ordinary roaming.
-      if(a.retaliateUntil>time||a.state==='raiding'){
-        target=friends.find(b=>b.id===a.attacker&&dist(a.root.position,b.root.position)<330);
-        target??=friends.filter(b=>dist(a.root.position,b.root.position)<230).sort((b,c)=>dist(a.root.position,b.root.position)-dist(a.root.position,c.root.position))[0];
-      }
+      const intent=brain.think(a,{time,opponents:friends,squad:opponents,aggressive:a.state==='raiding'});
+      target=intent?.target||null;
+      if(intent)goal=intent.goal.clone();
       if(!target&&faction(a.id)==='decepticon'&&a.state==='raiding'&&a.cityRaid){const p=world.life.people.filter(p=>!p.incapacitated&&dist(a.root.position,p.model.position)<180).sort((b,c)=>dist(a.root.position,b.model.position)-dist(a.root.position,c.model.position))[0];if(p)target={person:p,root:p.model};}
-      if(target){goal=target.root.position.clone();raiding++;}
+      if(target){if(!intent)goal=target.root.position.clone();raiding++;}
       else if(!['planning','returning'].includes(a.state)&&dist(a.root.position,goal)<18)a.goal=point(...poi[Math.floor(random()*poi.length)]);
       a.root.userData.battleState=target?'attacking':a.state;
       const tactical=tactics.order(a),targetDistance=target?dist(a.root.position,target.root.position):Infinity;
-      let desired=tactical?.form??(target&&(targetDistance<100||a.retaliateUntil>time)||a.state==='planning'?adapter.baseForm(a.id):adapter.travelForm(a.id));
+      let desired=tactical?.form??intent?.form??(target&&(targetDistance<100||a.retaliateUntil>time)||a.state==='planning'?adapter.baseForm(a.id):adapter.travelForm(a.id));
       if(tactical?.evading)goal=tactical.goal;
-      else if(target&&targetDistance<65){
+      else if(!intent&&target&&targetDistance<65){
         if(!a.strafeGoal||time>a.strafeUntil){
           const away=a.root.position.clone().sub(target.root.position).setY(0).normalize(),side=new T.Vector3(-away.z,0,away.x);
           a.strafeGoal=a.root.position.clone().addScaledVector(side,(a.id.length%2?1:-1)*14).addScaledVector(away,targetDistance<25?12:0);a.strafeUntil=time+3;
         }
         goal=a.strafeGoal;
       }
-      let waypoint=goal.clone();if(!tactical?.evading&&dist(a.root.position,goal)>55)waypoint=adapter.route(a,goal,dt);
+      let waypoint=goal.clone();
+      if(!tactical?.evading&&dist(a.root.position,goal)>90)waypoint=adapter.route(a,goal,dt);
+      if(desired!==2)waypoint=adapter.groundWaypoint?.(a,waypoint,goal)??waypoint;
+      // Let established door/stair routes choose their next waypoint before local detours.
+      if(desired!==2&&(intent||tactical?.evading)&&!a.stairRouting&&!a.basePath?.length)waypoint=brain.guide(a,waypoint,time);
       const surface=world.surfaceAt(a.root.position.x,a.root.position.z,a.root.position.y+1).y,current=adapter.form?.(a.id)??desired;
       // Aircraft descend in aircraft mode, then transform on the ground or a rooftop.
       const landing=adapter.canFly(a.id)&&current===2&&desired!==2&&a.root.position.y>surface+2;
       if(landing)desired=2;
       const flying=desired===2&&adapter.canFly(a.id)&&(adapter.airborne?.(a.id,desired)??true);
       if(flying)waypoint=goal;
-      const canMove=!landing&&(adapter.ready?.(a.id)??true)&&current===desired&&(adapter.mobile?.(a.id,desired)??true);
+      const canMove=!landing&&!(intent?.stop&&!tactical?.evading)&&(adapter.ready?.(a.id)??true)&&current===desired&&(adapter.mobile?.(a.id,desired)??true);
       const delta=waypoint.clone().sub(a.root.position).setY(0),speed=canMove?Math.min(desired===adapter.baseForm(a.id)?8:flying?85:42,delta.length()*1.6):0;
       delta.normalize().multiplyScalar(speed);world.avoid(a.root.position,delta,2);
       if(!canMove)a.velocity.set(0,0,0);else a.velocity.lerp(delta,1-Math.exp(-4*dt));
       a.root.position.addScaledVector(a.velocity,dt);if(!flying)world.resolve(a.root.position,2,Math.max(0,a.root.position.y-layout.height(a.root.position.x,a.root.position.z)));layout.clampPosition(a.root.position);
       const flightY=flying&&!landing?world.flightFloor(a.root.position.x,a.root.position.z,a.id==='omega'?220:65):world.surfaceAt(a.root.position.x,a.root.position.z,a.root.position.y+1).y;
       a.root.position.y+=T.MathUtils.clamp(flightY-a.root.position.y,-70*dt,40*dt);
-      a.root.userData.combatState=landing?'landing':!canMove?'transforming':tactical?.evading?'evading':target?'returning-fire':a.state;
+      a.root.userData.combatState=landing?'landing':tactical?.evading?'evading':intent?.state||a.state;
       if(a.velocity.length()>.4)a.root.rotation.y=Math.atan2(a.velocity.x,a.velocity.z);a.phase+=a.velocity.length()*dt*1.7;a.wheel+=a.velocity.length()*dt/.5;adapter.pose(a.id,desired,dt,a.phase,a.velocity.length(),false,a.wheel);
-      if(target&&!landing&&!tactical?.evading&&time>a.cooldown&&(adapter.weaponReady?.(a.id)??true)){a.cooldown=time+1.6+random()*2.7;const from=adapter.muzzle?.(a.id)||anchor(a.id,a.root),to=target.person?target.root.position.clone().add(new T.Vector3(0,1,0)):anchor(target.id,target.root);if(dist(from,to)<220&&lineClear(from,to)){tracer(from,to,faction(a.id),a.id);if(target.person){target.person.threat=a.root.position.clone();target.person.fleeUntil=time+12;target.person.health=(target.person.health??100)-20;if(target.person.health<=0)civilianHit(target.person);}else damage(target.id,adapter.damageFor?.(a.id)??(40+random()*35),a.id);}}
+      if(intent&&!landing&&!tactical?.evading)fireNPC(a,intent);
+      // Civilian raids retain their separate, rare schedule.
+      if(target?.person&&time>a.cooldown&&(adapter.weaponReady?.(a.id)??true)){
+        a.cooldown=time+1.6+random()*2.7;
+        const from=adapter.muzzle?.(a.id)||anchor(a.id,a.root),to=target.root.position.clone().add(new T.Vector3(0,1,0));
+        if(dist(from,to)<220&&lineClear(from,to)){
+          tracer(from,to,faction(a.id),a.id);target.person.threat=a.root.position.clone();target.person.fleeUntil=time+12;
+          target.person.health=(target.person.health??100)-20;if(target.person.health<=0)civilianHit(target.person);
+        }
+      }
     }
-    // Teammates defend themselves and humans, without interrupting their jobs.
-    for(const a of friends){if(a.id===adapter.current()||adapter.exhausted(a.id)||adapter.weaponReady?.(a.id)===false)continue;a.root.userData.nextBattleShot??=time+random()*3;if(time<a.root.userData.nextBattleShot)continue;a.root.userData.nextBattleShot=time+2.5+random()*2;const target=opponents.filter(e=>alive(e.id)&&(e.root.userData.battleState==='attacking'||e.retaliateUntil>time)&&dist(a.root.position,e.root.position)<190).sort((b,c)=>dist(a.root.position,b.root.position)-dist(a.root.position,c.root.position))[0];if(target){const from=adapter.muzzle?.(a.id)||anchor(a.id,a.root),to=anchor(target.id,target.root);if(lineClear(from,to)){tracer(from,to,faction(a.id),a.id);damage(target.id,adapter.damageFor?.(a.id)??(a.id==='omega'?400:55),a.id);}}}
+    // The same decisions drive companion movement, while explicit missions take priority.
+    companionOrders.clear();
+    const leader={id:adapter.current(),root:adapter.player()};
+    for(const a of friends){
+      if(a.id===adapter.current()||adapter.exhausted(a.id))continue;
+      const busy=adapter.busy?.(a.id)??false;
+      let intent=brain.think(a,{time,opponents:opponents.filter(e=>alive(e.id)),squad:friends,companion:true,leader,busy});
+      const tactical=!busy?escortTactics.order(a):null;
+      if(tactical?.evading)intent={...intent,combat:true,state:'evading',goal:tactical.goal.clone(),form:tactical.form,stop:false,fire:false,visible:false,walking:false};
+      else if(tactical&&intent)intent={...intent,form:tactical.form};
+      if(!intent){a.root.userData.combatState='following';a.root.userData.battleState='following';continue;}
+      a.root.userData.battleState=intent.visible?'attacking':'searching';
+      a.root.userData.combatState=intent.state;
+      if(!busy){companionOrders.set(a.id,intent);a.root.userData.battleState='attacking';}
+      if(intent.visible)fireNPC(a,intent);
+    }
+
     for(const person of world.life.people){if(person.incapacitated)continue;world.resolve(person.model.position,.5,0);const threat=[...opponents,...friends.filter(a=>faction(a.id)==='decepticon')].find(a=>faction(a.id)==='decepticon'&&dist(a.root.position,person.model.position)<90&&(a.root.userData.battleState==='attacking'||a.id===adapter.current()&&time-shotAt<3));if(threat){person.threat=threat.root.position.clone();person.fleeUntil=time+8;}if(person.threat&&person.fleeUntil>time){person.model.userData.fleeing=true;}else{person.threat=null;person.model.userData.fleeing=false;}}
-    scanTime+=dt;if(scanTime>.5){const from=anchor(adapter.current(),adapter.player()),direction=adapter.aim().normalize();ray.set(from,direction);let target=null,range=330;for(const a of opponents){if(!alive(a.id))continue;const hit=ray.intersectSphere(new T.Sphere(anchor(a.id,a.root),Math.min(18,Math.max(3,(def(a.id)?.height||6)*.4))),new T.Vector3());if(hit&&hit.distanceTo(from)<range&&lineClear(from,hit)){target=a;range=hit.distanceTo(from);}}if(ui('battle-target'))ui('battle-target').textContent=target?def(target.id).name+' · '+Math.ceil(vital(target.id).health)+' / '+vital(target.id).maxHealth+' HP':'Drag to aim · X to fire';scanTime=0;if(ui('battle-status'))ui('battle-status').textContent='BATTLE · '+opponents.filter(a=>alive(a.id)).length+' OPPONENTS';if(ui('battle-objective'))ui('battle-objective').textContent=(adapter.faction()==='autobot'?'Protect civilians':'Lead the Decepticons')+' · '+planning+' planning · '+raiding+' engaging · Energon still required';}
+    scanTime+=dt;if(scanTime>.5){const from=anchor(adapter.current(),adapter.player()),direction=adapter.aim().normalize();ray.set(from,direction);let target=null,range=330;for(const a of opponents){if(!alive(a.id))continue;const hit=ray.intersectSphere(new T.Sphere(anchor(a.id,a.root),Math.min(18,Math.max(3,(def(a.id)?.height||6)*.4))),new T.Vector3());if(hit&&hit.distanceTo(from)<range&&lineClear(from,hit)){target=a;range=hit.distanceTo(from);}}if(ui('battle-target'))ui('battle-target').textContent=target?def(target.id).name+' · '+Math.ceil(vital(target.id).health)+' / '+vital(target.id).maxHealth+' HP':'Drag to aim · X to fire';scanTime=0;if(ui('battle-tactics')){const labels=[...companionOrders].slice(0,2).map(([id,order])=>def(id).name+': '+order.state.replaceAll('-',' '));ui('battle-tactics').textContent=labels.length?labels.join(' · '):'Squad: following · ready to defend';}if(ui('battle-status'))ui('battle-status').textContent='BATTLE · '+opponents.filter(a=>alive(a.id)).length+' OPPONENTS';if(ui('battle-objective'))ui('battle-objective').textContent=(adapter.faction()==='autobot'?'Protect civilians':'Lead the Decepticons')+' · '+planning+' planning · '+raiding+' engaging · Energon still required';}
   }
-  return{root,actors,destroyed,history,bases,setEnabled,reset,update,shoot,damage,detectPatrol,alive,lineClear,get enabled(){return enabled;},get time(){return time;},get nextEncounter(){return nextEncounter;},get nextCityRaid(){return nextCityRaid;}};
+  return{root,actors,destroyed,history,bases,brain,companionOrder:id=>companionOrders.get(id)||null,combatWaypoint:(state,goal)=>brain.guide({id:state.root.userData.actor,root:state.root},goal,time),setEnabled,reset,update,shoot,damage,detectPatrol,alive,lineClear,get enabled(){return enabled;},get time(){return time;},get nextEncounter(){return nextEncounter;},get nextCityRaid(){return nextCityRaid;}};
 }

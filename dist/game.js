@@ -895,8 +895,8 @@ function start(T, createBlitzwing, createIronhide, createMegatron, createSeeker,
     if(id in cassetteRigs)return baseForm(id);
     return 1;
   }
-  function updateMissionActor(state,dt){
-    const root=state.root,id=root.userData.actor,order=missions.directive(id);if(!order)return;
+  function updateMissionActor(state,dt,combatOrder=null){
+    const root=state.root,id=root.userData.actor,order=combatOrder||missions.directive(id);if(!order)return;
     minds.prepare(state,elapsed);
     state.mind.idling=false;state.mind.label=missions.jobs.get(id)?.type==='repair'?'Responding to a damaged teammate':'Following mission orders';
     const goal=order.goal,remaining=Math.hypot(goal.x-root.position.x,goal.z-root.position.z),surface=expandedWorld.surfaceAt(root.position.x,root.position.z,root.position.y+.7);
@@ -909,7 +909,7 @@ function start(T, createBlitzwing, createIronhide, createMegatron, createSeeker,
     else if(id in simpleBlends){const end=desired===baseForm(id)?0:1;simpleBlends[id]=T.MathUtils.clamp(simpleBlends[id]+Math.sign(end-simpleBlends[id])*dt/transformDuration(id),0,1);}
     if(id==='omega')omegaFlight=T.MathUtils.clamp(omegaFlight+Math.sign((desired===2?1:0)-omegaFlight)*dt/1.8,0,1);
     root.userData.desiredForm=desired;state.roadFollowing=false;root.userData.roadFollowing=false;
-    const flying=canFly(id)&&desired===2,maxSpeed=flying?85:desired===0||desired===5?(isGiant(id)?9:7):fastRoadForm(id,desired)?48:30;
+    const flying=canFly(id)&&desired===2&&actorForm(id)===2&&ready(id),maxSpeed=flying?85:desired===0||desired===5?(isGiant(id)?9:7):fastRoadForm(id,desired)?48:30;
     let waypoint=goal;
     if(!flying&&!order.walking&&remaining>55){
       if(!state.missionPath||state.missionGoal.distanceTo(goal)>10){state.missionPath=[...roadConvoy.path(root.position,goal),goal.clone().setY(0)];state.missionIndex=0;state.missionGoal=goal.clone();}
@@ -917,12 +917,13 @@ function start(T, createBlitzwing, createIronhide, createMegatron, createSeeker,
       waypoint=state.missionPath[state.missionIndex];
     }else if(remaining<18)state.missionPath=null;
     if(!flying){const stairGoal=minds.stairs(state,waypoint,goal.y);if(stairGoal)waypoint=stairGoal;if(baseBuilding?.hasStructures&&(!state.stairRouting||state.stairRoute.index===0))waypoint=baseBuilding.navigation.guide(state,waypoint);}
+    if(combatOrder&&!flying&&!state.stairRouting&&!state.basePath?.length)waypoint=battle.combatWaypoint(state,waypoint);
     wanted.set(waypoint.x-root.position.x,0,waypoint.z-root.position.z);const travel=wanted.length();
     if(travel>(state.basePath?.length ? .3 : 1.5))wanted.normalize().multiplyScalar(Math.min(maxSpeed,travel*2));else wanted.set(0,0,0);
     if(order.stop||!ready(id)||missions.isExhausted(id)||descending)wanted.set(0,0,0);
     minds.steer(state,wanted,{time:elapsed,dt,travel:desired!==0,flying,goal:waypoint,actors:[{root:player},...followerStates.filter(s=>s.root.visible&&s.root.userData.actor)]});
     if(!flying&&!isCityTitan(id))expandedWorld.avoid(root.position,wanted,id==='omega'?5:1.1);
-    if(order.stop||missions.isExhausted(id))state.velocity.set(0,0,0);else state.velocity.lerp(wanted,damp(7,dt));
+    if(order.stop||!ready(id)||missions.isExhausted(id))state.velocity.set(0,0,0);else state.velocity.lerp(wanted,damp(7,dt));
     root.position.addScaledVector(state.velocity,dt);
     if(!flying&&!isCityTitan(id))expandedWorld.resolve(root.position,id==='omega'?5:1.1,Math.max(0,root.position.y-height(root.position.x,root.position.z)));
     if(flying){const floor=descending||remaining<22?expandedWorld.surfaceAt(root.position.x,root.position.z,root.position.y+.7).y+(baseForm(id)===2?2:0):expandedWorld.flightFloor(root.position.x,root.position.z,cruiseHeight(id));root.position.y+=T.MathUtils.clamp(floor-root.position.y,-80*dt,80*dt);}
@@ -938,7 +939,9 @@ function start(T, createBlitzwing, createIronhide, createMegatron, createSeeker,
     const requested=landing?form:transforming?targetForm:form,travel=[1,2,6].includes(requested)||standingSupport?.kind==='roof';
     const available=followerStates.filter(s=>s.root.visible&&(!battle?.enabled||battle.alive(s.root.userData.actor))&&!ejectingCassettes.has(s.root.userData.actor));
     for(const state of available)if(missions?.isAssigned(state.root.userData.actor)||missions?.isExhausted(state.root.userData.actor))updateMissionActor(state,dt);
-    const active=available.filter(s=>!missions?.isAssigned(s.root.userData.actor)&&!missions?.isExhausted(s.root.userData.actor));
+    const fighters=available.filter(s=>!missions?.isAssigned(s.root.userData.actor)&&!missions?.isExhausted(s.root.userData.actor)&&battle?.enabled&&battle.companionOrder(s.root.userData.actor));
+    for(const state of fighters)updateMissionActor(state,dt,battle.companionOrder(state.root.userData.actor));
+    const active=available.filter(s=>!fighters.includes(s)&&!missions?.isAssigned(s.root.userData.actor)&&!missions?.isExhausted(s.root.userData.actor));
     const nearRoad=roadConvoy.nearest(player.position),useRoad=travel&&(form===2||standingSupport?.kind==='roof'||nearRoad.distance<(layout.inCity(player.position.x,player.position.z)?18:13));
     if(useRoad)roadConvoy.record(player.position,yaw);
     let groundRank=0,airRank=0,convoyBack=character==='optimus'&&form===1?27:17;
@@ -1058,6 +1061,8 @@ function start(T, createBlitzwing, createIronhide, createMegatron, createSeeker,
   }});scene.userData.baseBuilding=baseBuilding;
   expandedWorld.setBaseSupport((...args)=>baseBuilding.surfaceAt(...args));
   battle=createBattleMode(T,{scene,layout,world:expandedWorld,definitions:actorDefinitions,models,document,adapter:{
+    profile:id=>minds.profile(id),busy:id=>missions.isAssigned(id)||!!combinedMember(id)||storedCassettes.has(id)||ejectingCassettes.has(id),
+    groundWaypoint:(state,waypoint,goal)=>{minds.prepare(state,elapsed);const stair=minds.stairs(state,waypoint,goal.y);return stair||baseBuilding.hasStructures&&baseBuilding.navigation.guide(state,waypoint)||waypoint;},
     damageFor:id=>weapons?.damageFor(id)||150,
     weaponReady:id=>!['repair','rescue'].includes(missions.jobs.get(id)?.type)&&(weapons?.canFire(id)??false),
     form:actorForm,ready,mobile:(id,desired)=>!stationary(id,desired),

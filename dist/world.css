@@ -10,3 +10,5 @@
 #aim-reticle{position:absolute;z-index:9;left:50%;top:50%;width:15px;height:15px;border:2px solid #b8f5ff;transform:translate(-50%,-50%);box-shadow:0 0 7px #143843;pointer-events:none}#aim-readout{position:absolute;z-index:9;bottom:220px;left:50%;transform:translateX(-50%);padding:8px 13px;background:#102a36dd;border-radius:7px;font-size:11px;color:#cceff3;pointer-events:none}[data-aiming="true"] .battle-crosshair{display:none}#aim-reticle[hidden],#aim-readout[hidden]{display:none}
 
 .battle-crosshair{width:15px;height:15px;border:2px solid #c6f5ff;box-shadow:0 0 5px #183a42}[data-aiming="true"] #world{cursor:crosshair}
+
+#battle-tactics{font-size:14px;line-height:1.4;color:#b9e8dc}
