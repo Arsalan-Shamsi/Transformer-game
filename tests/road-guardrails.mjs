@@ -4,7 +4,9 @@ import {createWorldLayout,createObstacleIndex} from '../dist/world-layout.js';
 import {createRoadGuardrails} from '../dist/road-guardrails.js';
 
 const scene=new T.Scene(),layout=createWorldLayout(T),colliders=[],laserSurfaces=[],rails=createRoadGuardrails(T,{root:scene,layout,colliders,laserSurfaces}),index=createObstacleIndex(colliders);
-assert.ok(rails.segments.length>50&&rails.segments.length<500,'hazard protection has bounded detail');
+const mainlandRails=rails.segments.filter(r=>['east-road','west-road','forest-trail'].includes(r.route));
+assert.ok(mainlandRails.length>50&&mainlandRails.length<500,'original mainland hazard protection keeps its detail budget');
+assert.ok(rails.segments.length>mainlandRails.length&&rails.segments.length<1500,'island hazard protection scales to the expanded road network with bounded detail');
 assert.equal(colliders.length,rails.segments.length);assert.equal(laserSurfaces.length,rails.segments.length);
 assert.ok(rails.segments.some(r=>r.route==='forest-trail'));assert.ok(rails.segments.some(r=>r.route==='east-road'));assert.ok(rails.segments.some(r=>r.route==='west-road'));
 assert.ok(rails.segments.some(r=>r.reason==='outer bend'));assert.ok(rails.segments.some(r=>r.reason==='tunnel approach'));assert.ok(rails.segments.some(r=>r.reason==='exposed shoulder'));

@@ -28,7 +28,7 @@ export function createCombatNavigation(T,{world,layout,blocked=()=>false}){
     if(blocked(from,to))return false;
     const steps=Math.max(1,Math.ceil(distance(a,b)/8));
     for(let i=1;i<steps;i++){
-      const p=a.clone().lerp(b,i/steps),height=layout.height(p.x,p.z),ring=Math.hypot(p.x,p.z);
+      const p=a.clone().lerp(b,i/steps);if(layout.isWater?.(p.x,p.z))return false;const height=layout.height(p.x,p.z),ring=Math.hypot(p.x,p.z);
       if(ring>420&&ring<740&&Math.abs(p.z)>42&&p.y<250)return false;
       if(Math.abs(height-p.y)>9&&a.y<layout.height(a.x,a.z)+5)return false;
     }

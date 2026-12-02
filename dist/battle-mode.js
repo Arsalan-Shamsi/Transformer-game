@@ -7,11 +7,11 @@ export function createBattleMode(T,{scene,layout,world,definitions,models,adapte
   const actors=new Map(),destroyed=new Set(),history=[],beams=[],companionOrders=new Map(),companionActors=new Map();
   const defById=new Map(definitions.map(d=>[d.id,d]));
   const bases={autobot:new T.Vector3(-80,0,100),decepticon:new T.Vector3(-1100,0,145)};
-  const poi=[[150,30],[330,15],[-260,-40],[-840,0],[-1540,-100],[-1990,210],[940,0],[1130,-190],[1510,190],[1890,-380],[2080,380]];
+  const poi=[[150,30],[330,15],[-260,-40],[-840,0],[-1540,-100],[-1990,210],[940,0],[1130,-190],[1510,190],[1890,-380],[2080,380],[8900,400],[10200,700],[10600,-1400],[11800,-500]];
   let enabled=false,time=0,shotAt=-10,seed=3857,alertUntil=0,scanTime=0,nextEncounter=240,nextCityRaid=1200;
   const random=()=>{seed=seed*16807%2147483647;return(seed-1)/2147483646;};
   const ui=id=>document?.getElementById(id),dist=(a,b)=>a.distanceTo(b),def=id=>defById.get(id),vital=id=>adapter.vitals().get(id);
-  const faction=id=>def(id)?.faction,alive=id=>!destroyed.has(id)&&(vital(id)?.health??1)>0;
+  const faction=id=>def(id)?.faction,alive=id=>!destroyed.has(id)&&(vital(id)?.health??1)>0&&vital(id)?.state!=='broken';
   const geom=new T.CylinderGeometry(.09,.09,1,5),matA=new T.MeshBasicMaterial({color:'#69dcff'}),matD=new T.MeshBasicMaterial({color:'#ff765e'});
   for(let i=0;i<24;i++){const mesh=new T.Mesh(geom,matA);mesh.visible=false;mesh.frustumCulled=false;root.add(mesh);beams.push({mesh,until:0});}
   const baseGroup=new T.Group();baseGroup.name='Decepticon field headquarters';root.add(baseGroup);
@@ -34,16 +34,41 @@ export function createBattleMode(T,{scene,layout,world,definitions,models,adapte
   const tactics=createEnemyTactics(T,{adapter,world,layout,definition:def,actors:enemies,allies,anchor,lineClear,now:()=>time});
   const escortTactics=createEnemyTactics(T,{adapter,world,layout,definition:def,actors:()=>allies().filter(a=>a.id!==adapter.current()),allies:enemies,anchor,lineClear,now:()=>time});
   function tracer(a,b,side,id){if(id){adapter.fire?.(id,b);a=adapter.muzzle?.(id)||a;}tactics.incomingFire(a,b,id);escortTactics.incomingFire(a,b,id);brain.observeShot(a,b,id,all(),time);const beam=beams.find(x=>x.until<=time)||beams[0],delta=b.clone().sub(a);beam.until=time+.13;beam.mesh.visible=true;beam.mesh.material=side==='autobot'?matA:matD;beam.mesh.position.copy(a).add(b).multiplyScalar(.5);beam.mesh.quaternion.setFromUnitVectors(up,delta.clone().normalize());beam.mesh.scale.set(1,delta.length(),1);}
-  function damage(id,amount,attacker=null){
+  function damage(id,amount,attacker=null,hitPoint=null,component=null){
     if(!enabled||!alive(id)||!Number.isFinite(amount)||amount<=0)return false;
-    const s=vital(id);if(!s)return false;s.health=Math.max(0,s.health-amount);
+    const vitals=adapter.vitals(),s=vital(id);if(!s)return false;
+    const container=vitals.combinationFor?.(id)?.id||id;
     if(attacker){
       const source=all().find(a=>a.id===attacker);
-      if(source){const from=anchor(attacker,source.root);brain.noteThreat(id,from,attacker,time);const unit=actors.get(id);if(unit)tactics.react(unit,from,attacker);else if(id!==adapter.current()){const ally=allies().find(a=>a.id===id);if(ally)escortTactics.react(ally,from,attacker);}}
+      if(source){const from=anchor(attacker,source.root);brain.noteThreat(container,from,attacker,time);const unit=actors.get(container);if(unit)tactics.react(unit,from,attacker);else if(container!==adapter.current()){const ally=allies().find(a=>a.id===container);if(ally)escortTactics.react(ally,from,attacker);}}
     }
-    if(!s.health){s.state='destroyed';destroyed.add(id);adapter.onDestroyed(id);const a=actors.get(id);if(a)a.root.visible=false;alert(def(id).name+' has been destroyed.');}
+    if(!component&&hitPoint&&def(id)?.members){
+      const bounds=adapter.componentBounds?.(id)||[];
+      bounds.sort((a,b)=>a.box.distanceToPoint(hitPoint)-b.box.distanceToPoint(hitPoint)||a.box.getCenter(new T.Vector3()).distanceToSquared(hitPoint)-b.box.getCenter(new T.Vector3()).distanceToSquared(hitPoint));component=bounds[0]?.id||null;
+    }
+    let result;
+    if(vitals.damage)result=vitals.damage(id,amount,{component});
+    else{s.health=Math.max(0,s.health-amount);result={destroyed:s.health===0?[id]:[]};}
+    const lost=[...result.destroyed];
+    if(result.combination&&vital(result.combination).health===0&&!lost.includes(result.combination))lost.push(result.combination);
+    for(const dead of lost){vital(dead).state='destroyed';destroyed.add(dead);}
+    if(result.broken)adapter.onCombinationBroken?.(result.combination);
+    for(const dead of lost){adapter.onDestroyed(dead);const actor=actors.get(dead);if(actor)actor.root.visible=false;alert(def(dead).name+' has been destroyed.');}
+    if(result.broken)alert(def(result.combination).name+' separated. Surviving components remain active.');
     return true;
   }
+  function intersectActor(sight,actor){
+    const bounds=adapter.componentBounds?.(actor.id);
+    if(bounds?.length){
+      let closest=null;
+      for(const member of bounds){const point=sight.intersectBox(member.box,new T.Vector3());if(point&&(!closest||point.distanceToSquared(sight.origin)<closest.point.distanceToSquared(sight.origin)))closest={point,component:member.id};}
+      return closest;
+    }
+    const radius=Math.min(18,Math.max(3,(def(actor.id)?.height||6)*.4));
+    const point=sight.intersectSphere(new T.Sphere(anchor(actor.id,actor.root),radius),new T.Vector3());
+    return point?{point,component:null}:null;
+  }
+
   function fireNPC(unit,intent){
     const target=intent?.target;
     if(!intent?.fire||!target||!target.root.visible||!alive(target.id)||!alive(unit.id)||(adapter.weaponReady?.(unit.id)??true)===false)return false;
@@ -53,13 +78,12 @@ export function createBattleMode(T,{scene,layout,world,definitions,models,adapte
     const sight=new T.Ray(from,direction);
     for(const candidate of all()){
       if(candidate.id===unit.id)continue;
-      const radius=Math.min(18,Math.max(3,(def(candidate.id)?.height||6)*.4));
-      const point=sight.intersectSphere(new T.Sphere(anchor(candidate.id,candidate.root),radius),new T.Vector3());
-      if(point&&point.distanceTo(from)<range){range=point.distanceTo(from);end=point;hit=candidate;}
+      const intersection=intersectActor(sight,candidate),point=intersection?.point;
+      if(point&&point.distanceTo(from)<range){range=point.distanceTo(from);end=point;hit={...candidate,component:intersection.component};}
     }
     if(!lineClear(from,end))return false;
     tracer(from,end,faction(unit.id),unit.id);
-    if(hit&&faction(hit.id)!==faction(unit.id))damage(hit.id,adapter.damageFor?.(unit.id)??150,unit.id);
+    if(hit&&faction(hit.id)!==faction(unit.id))damage(hit.id,adapter.damageFor?.(unit.id)??150,unit.id,end,hit.component);
     unit.root.userData.lastCombatShot={time,target:target.id,hit:hit?.id||null};
     return true;
   }
@@ -88,14 +112,14 @@ export function createBattleMode(T,{scene,layout,world,definitions,models,adapte
       const a={id,root:r,velocity:new T.Vector3(),phase:0,wheel:0,state:i%4!==1?'planning':'roaming',until:time+90+random()*180,goal:point(...poi[(i+2)%poi.length]),cooldown:time+3+random()*8};actors.set(id,a);
     }
   }
-  function setEnabled(value){enabled=!!value;shotAt=time-10;for(const s of adapter.vitals().stats.values()){s.health=s.maxHealth;if(s.state==='destroyed')s.state='ready';}destroyed.clear();nextEncounter=time+180+random()*240;nextCityRaid=time+900+random()*900;for(const p of world.life.people){p.incapacitated=false;p.health=100;p.model.visible=true;p.fleeUntil=0;p.threat=null;}reset();}
+  function setEnabled(value){enabled=!!value;shotAt=time-10;for(const s of adapter.vitals().stats.values()){s.health=s.maxHealth;if(s.state==='destroyed'||s.state==='broken')s.state='ready';}destroyed.clear();nextEncounter=time+180+random()*240;nextCityRaid=time+900+random()*900;for(const p of world.life.people){p.incapacitated=false;p.health=100;p.model.visible=true;p.fleeUntil=0;p.threat=null;}reset();}
   function shoot(){
     if(!enabled||time-shotAt<.32||!alive(adapter.current())||!adapter.canFire())return false;shotAt=time;
     const shooter=adapter.current(),from=adapter.muzzle?.(shooter)||anchor(shooter,adapter.player()),direction=adapter.aim().normalize();ray.set(from,direction);
     let hit=null,range=330;
-    for(const a of all()){if(faction(a.id)===faction(shooter))continue;const center=anchor(a.id,a.root),radius=Math.min(18,Math.max(3,(def(a.id)?.height||6)*.4));const p=ray.intersectSphere(new T.Sphere(center,radius),new T.Vector3());if(p){const d=p.distanceTo(from);if(d<range&&lineClear(from,p)){range=d;hit={id:a.id};}}}
+    for(const a of all()){if(faction(a.id)===faction(shooter))continue;const intersection=intersectActor(ray,a),p=intersection?.point;if(p){const d=p.distanceTo(from);if(d<range&&lineClear(from,p)){range=d;hit={id:a.id,component:intersection.component};}}}
     if(faction(shooter)==='decepticon')for(const person of world.life.people){if(person.incapacitated)continue;const p=ray.intersectSphere(new T.Sphere(person.model.position.clone().add(new T.Vector3(0,1,0)),1.1),new T.Vector3());if(p){const d=p.distanceTo(from);if(d<range&&lineClear(from,p)){range=d;hit={person};}}}
-    const end=from.clone().addScaledVector(direction,range);if(lineClear(from,end)){tracer(from,end,faction(shooter),shooter);if(hit?.id)damage(hit.id,adapter.damageFor?.(shooter)??(shooter==='omega'?850:150),shooter);if(hit?.person)civilianHit(hit.person);}else tracer(from,from.clone().addScaledVector(direction,8),faction(shooter),shooter);
+    const end=from.clone().addScaledVector(direction,range);if(lineClear(from,end)){tracer(from,end,faction(shooter),shooter);if(hit?.id)damage(hit.id,adapter.damageFor?.(shooter)??(shooter==='omega'?850:150),shooter,end,hit.component);if(hit?.person)civilianHit(hit.person);}else tracer(from,from.clone().addScaledVector(direction,8),faction(shooter),shooter);
     return true;
   }
   function detectPatrol(id,position){if(!enabled||faction(id)!=='autobot')return null;const enemy=enemies().find(a=>faction(a.id)==='decepticon'&&dist(a.root.position,position)<170&&lineClear(anchor(id,{position}),anchor(a.id,a.root)));if(enemy)alert(def(id).name+': Decepticons spotted in '+layout.regionAt(position.x,position.z)+'. Returning to your location!');return enemy?.id||null;}
@@ -136,19 +160,20 @@ export function createBattleMode(T,{scene,layout,world,definitions,models,adapte
       if(desired!==2&&(intent||tactical?.evading)&&!a.stairRouting&&!a.basePath?.length)waypoint=brain.guide(a,waypoint,time);
       const surface=world.surfaceAt(a.root.position.x,a.root.position.z,a.root.position.y+1).y,current=adapter.form?.(a.id)??desired;
       // Aircraft descend in aircraft mode, then transform on the ground or a rooftop.
+      if(current===2&&desired!==2&&layout.isWater?.(a.root.position.x,a.root.position.z))desired=2;
       const landing=adapter.canFly(a.id)&&current===2&&desired!==2&&a.root.position.y>surface+2;
       if(landing)desired=2;
       const flying=desired===2&&adapter.canFly(a.id)&&(adapter.airborne?.(a.id,desired)??true);
       if(flying)waypoint=goal;
       const canMove=!landing&&!(intent?.stop&&!tactical?.evading)&&(adapter.ready?.(a.id)??true)&&current===desired&&(adapter.mobile?.(a.id,desired)??true);
-      const delta=waypoint.clone().sub(a.root.position).setY(0),speed=canMove?Math.min(desired===adapter.baseForm(a.id)?8:flying?85:42,delta.length()*1.6):0;
+      const delta=waypoint.clone().sub(a.root.position).setY(0),speed=canMove?Math.min(desired===adapter.baseForm(a.id)?(adapter.walkSpeed?.(a.id)||8):flying?(adapter.flightSpeed?.(a.id)||85):42,delta.length()*1.6):0;
       delta.normalize().multiplyScalar(speed);world.avoid(a.root.position,delta,2);
       if(!canMove)a.velocity.set(0,0,0);else a.velocity.lerp(delta,1-Math.exp(-4*dt));
       a.root.position.addScaledVector(a.velocity,dt);if(!flying)world.resolve(a.root.position,2,Math.max(0,a.root.position.y-layout.height(a.root.position.x,a.root.position.z)));layout.clampPosition(a.root.position);
       const flightY=flying&&!landing?world.flightFloor(a.root.position.x,a.root.position.z,a.id==='omega'?220:65):world.surfaceAt(a.root.position.x,a.root.position.z,a.root.position.y+1).y;
       a.root.position.y+=T.MathUtils.clamp(flightY-a.root.position.y,-70*dt,40*dt);
       a.root.userData.combatState=landing?'landing':tactical?.evading?'evading':intent?.state||a.state;
-      if(a.velocity.length()>.4)a.root.rotation.y=Math.atan2(a.velocity.x,a.velocity.z);a.phase+=a.velocity.length()*dt*1.7;a.wheel+=a.velocity.length()*dt/.5;adapter.pose(a.id,desired,dt,a.phase,a.velocity.length(),false,a.wheel);
+      if(a.velocity.length()>.4)a.root.rotation.y=Math.atan2(a.velocity.x,a.velocity.z);a.phase+=adapter.phaseAdvance?.(a.id,a.velocity.length()*dt)??a.velocity.length()*dt*1.7;a.wheel+=a.velocity.length()*dt/.5;adapter.pose(a.id,desired,dt,a.phase,a.velocity.length(),false,a.wheel);
       if(intent&&!landing&&!tactical?.evading)fireNPC(a,intent);
       // Civilian raids retain their separate, rare schedule.
       if(target?.person&&time>a.cooldown&&(adapter.weaponReady?.(a.id)??true)){

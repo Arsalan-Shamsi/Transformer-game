@@ -1,12 +1,14 @@
-# Local combat-engine review build
+# Ocean expansion update
 
-This review build adds a code-only combat decision engine to the existing game. Uploading this source to GitHub does not deploy or change the live game.
+This source update adds component-aware combiner damage, longer Titan strides, faster jets, and a massive ocean with a desert and redwood island. It starts from GitHub commit `cdb58bc8c8f2bc6ad81d77a7da6cb595bb1218b7`. Updating this repository does not publish or change the live game.
 
 To review it, extract the complete project and open a terminal in this folder. On Windows run `py -m http.server 8000 --directory dist`. On macOS/Linux run `python3 -m http.server 8000 --directory dist`. Open http://localhost:8000 in a browser with WebGL enabled. Keep the terminal running while playing. Opening index.html directly from a file browser will not load JavaScript modules correctly.
 
-Choose Battle Mode and a roster, find an opposing Transformer, and fire with X or Shift + left click. Watch enemies change form and evade, and companions move into combat positions. The battle panel reports up to two companions’ current decisions. Missions and Ratchet’s repairs still take priority. M lets you start a fresh battle or return to Free Roam.
+To reach the new island, take the east tunnel into Eastgate City, then follow the paved road east from the city at z = 190 onto the Azure Sea Bridge. The bridge leads to Sunreach Island, with a desert highway and a dirt trail through Titanwood's giant redwoods. Aircraft can cross the ocean directly. H opens the roster; choose All Transformers to try the Titans and all combiner teams.
 
-The engine uses local sight, short-term memory, cover, flanking roles, bounded obstacle navigation and actual weapon rays. There are no model/API requests or extra dependencies. Existing weapon damage, health and rare surprise-attack timers remain unchanged. See [the engine guide](docs/combat-engine.md) for tuning and verification.
+In Battle Mode, losing a component forces an assembled combiner to separate immediately. Its surviving members stay playable with their own remaining health. Titans take distance-based, much longer steps. Other jets cruise at 576 km/h and boost to 1,440 km/h; Starscream, Thundercracker and Skywarp keep their established flight speeds. See [the update guide](docs/ocean-expansion.md) for details and checks.
+
+The existing code-only combat engine, missions, repairs, inventories, roster choices and bases remain included. The engine uses local sight, short-term memory, cover, flanking roles, bounded obstacle navigation and actual weapon rays, with no model/API requests or extra dependencies. See [the engine guide](docs/combat-engine.md) for tuning and verification. Further GitHub uploads or live publication wait for the player's explicit go-ahead.
 
 ---
 
@@ -32,7 +34,7 @@ A self-contained static Transformers game with a grassland, connected city and f
 - Hold 2 (or numpad 2) and click the house/Build button, or hold 2 and press Home: create a separate three-floor base with a solid metal roof, stairs, a large sliding entrance and a road. Its location, coordinates and a world map appear for five real seconds, then the game returns to the same Transformer. First construction uses the existing 1,000 + 25,000 + 50,000 EC prices (76,000 EC total); subsequent uses show the saved base for free. Escape closes the location view early. The manual base is preserved.
 - Sound and fullscreen can be toggled at the upper right.
 
-The static entry point is `dist/index.html`. Hosting configuration is in `.openai/hosting.json`.
+The static entry point is `dist/index.html`. Serve the `dist` directory through a local HTTP server or your static host.
 
 Three.js is distributed under the MIT license; see `dist/vendor/LICENSE.three.txt`.
 

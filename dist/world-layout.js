@@ -1,22 +1,29 @@
-export const WORLD_BOUNDS={minX:-2720,maxX:2480,minZ:-1500,maxZ:1500};
+import {createOceanLayout,EXPANDED_BOUNDS} from './ocean-layout.js';
+export const WORLD_BOUNDS=EXPANDED_BOUNDS;
 export const CITY={xs:[940,1130,1320,1510,1700,1890,2080],zs:[-570,-380,-190,0,190,380,570],roadWidth:24,minX:850,maxX:2200,minZ:-700,maxZ:700};
 export const TUNNELS=[{id:'east',name:'Eastgate Tunnel',start:420,end:740,width:96,ceiling:74},{id:'west',name:'Northwood Tunnel',start:-740,end:-420,width:96,ceiling:74}];
 
 export function createWorldLayout(T){
   const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
-  function height(x,z){
+  function mainlandHeight(x,z){
     const original=.65*Math.sin(x*.022)*Math.cos(z*.024)+.36*Math.sin(z*.033)+.2*Math.sin((x+z)*.043);
     const forest=smooth(-700,-1100,x)*(3.5*Math.sin(x*.006)*Math.cos(z*.008)+1.4*Math.sin(z*.015));
     const city=smooth(760,900,x);
     const tunnel=smooth(380,420,Math.abs(x))*(1-smooth(740,780,Math.abs(x)))*(1-smooth(48,70,Math.abs(z)));
     return (original+forest)*(1-city)*(1-tunnel);
   }
+  const ocean=createOceanLayout(mainlandHeight),height=ocean.height;
   const makeCurve=points=>new T.CatmullRomCurve3(points.map(([x,z])=>new T.Vector3(x,0,z)),false,'centripetal');
   const routes=[
     {id:'east-road',name:'Eastgate Road',width:16,paved:true,points:[[15,-38],[72,-32],[145,30],[235,48],[330,15],[420,0],[510,0],[650,0],[740,0],[830,0],[940,0]]},
     {id:'west-road',name:'Northwood Road',width:16,paved:true,points:[[15,-38],[-70,-51],[-165,-78],[-260,-40],[-340,8],[-420,0],[-520,0],[-650,0],[-740,0],[-840,0]]},
     {id:'forest-trail',name:'Northwood Trail',width:12,paved:false,points:[[-840,0],[-940,65],[-1090,145],[-1240,110],[-1400,-15],[-1540,-100],[-1690,-35],[-1800,150],[-1990,210],[-2170,125],[-2320,-70],[-2360,-310],[-2220,-480],[-1980,-525],[-1760,-420],[-1610,-285],[-1410,-360],[-1200,-460],[-1040,-320],[-970,-130],[-840,0]]}
   ];
+  routes.push(
+    {id:'ocean-highway',name:'Azure Sea Bridge',width:32,paved:true,points:[[2080,190],[2310,190],[2520,190],[2900,190],[3800,190],[5000,190],[6200,190],[7400,190],[7900,190],[8250,190]]},
+    {id:'desert-highway',name:'Sunreach Desert Highway',width:24,paved:true,points:[[8250,190],[8800,460],[9600,700],[10500,800],[11400,1100],[12000,650],[12100,-100],[11500,-550],[10600,-700],[9600,-400],[8800,-100],[8250,190]]},
+    {id:'redwood-trail',name:'Titanwood Forest Trail',width:16,paved:false,points:[[9600,-400],[9400,-800],[9900,-1350],[10600,-1650],[11400,-1100],[11900,-450],[11500,-550]]}
+  );
   for(const route of routes){route.curve=makeCurve(route.points);route.length=route.curve.getLength();route.samples=route.curve.getSpacedPoints(Math.ceil(route.length/7));}
   const segments=[];
   for(const route of routes)for(let i=1;i<route.samples.length;i++)segments.push({a:route.samples[i-1],b:route.samples[i],width:route.width,route:route.id});
@@ -31,13 +38,14 @@ export function createWorldLayout(T){
   const inCity=(x,z)=>x>=CITY.minX&&x<=CITY.maxX&&z>=CITY.minZ&&z<=CITY.maxZ;
   const cityStreet=(x,z)=>inCity(x,z)&&(CITY.xs.some(v=>Math.abs(x-v)<=CITY.roadWidth/2)||CITY.zs.some(v=>Math.abs(z-v)<=CITY.roadWidth/2));
   function regionAt(x,z){
+    const expanded=ocean.regionAt(x,z);if(expanded)return expanded;
     if(Math.abs(z)<48&&Math.abs(x)>420&&Math.abs(x)<740)return x>0?'EASTGATE TUNNEL':'NORTHWOOD TUNNEL';
     if(inCity(x,z))return 'EASTGATE CITY';
     if(x< -805)return 'NORTHWOOD FOREST';
     return 'GRASSLAND CLEARING';
   }
   const clampPosition=p=>{const beforeX=p.x,beforeZ=p.z;p.x=Math.max(WORLD_BOUNDS.minX,Math.min(WORLD_BOUNDS.maxX,p.x));p.z=Math.max(WORLD_BOUNDS.minZ,Math.min(WORLD_BOUNDS.maxZ,p.z));return beforeX!==p.x||beforeZ!==p.z;};
-  return{height,routes,distanceToRoad,isRoad,inCity,cityStreet,regionAt,clampPosition,bounds:WORLD_BOUNDS,city:CITY,tunnels:TUNNELS};
+  return{height,...ocean,routes,distanceToRoad,isRoad,inCity,cityStreet,regionAt,clampPosition,bounds:WORLD_BOUNDS,city:CITY,tunnels:TUNNELS};
 }
 
 export function createObstacleIndex(colliders,cell=75){

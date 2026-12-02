@@ -4,11 +4,15 @@ export function createRoadGuardrails(T,{root,layout,colliders=[],laserSurfaces=[
   const segments=[],geometry=new T.BoxGeometry(1,1,1),steel=new T.MeshStandardMaterial({color:'#b2bcc0',metalness:.78,roughness:.36}),postMaterial=new T.MeshStandardMaterial({color:'#53616c',metalness:.7,roughness:.5}),reflector=new T.MeshStandardMaterial({color:'#f6cf77',emissive:'#b26720',emissiveIntensity:.35,metalness:.2,roughness:.32}),unitX=new T.Vector3(1,0,0);
   const routeSegments=[];
   for(const route of layout.routes)for(let i=1;i<route.samples.length;i++)routeSegments.push({route:route.id,a:route.samples[i-1],b:route.samples[i],width:route.width});
+  const junctionGrid=new Map(),junctionCell=80;
+  for(const s of routeSegments)for(let x=Math.floor((Math.min(s.a.x,s.b.x)-50)/junctionCell);x<=Math.floor((Math.max(s.a.x,s.b.x)+50)/junctionCell);x++)for(let z=Math.floor((Math.min(s.a.z,s.b.z)-50)/junctionCell);z<=Math.floor((Math.max(s.a.z,s.b.z)+50)/junctionCell);z++){
+    const key=x+','+z;if(!junctionGrid.has(key))junctionGrid.set(key,[]);junctionGrid.get(key).push(s);
+  }
   const distance=(p,a,b)=>{const dx=b.x-a.x,dz=b.z-a.z,t=T.MathUtils.clamp(((p.x-a.x)*dx+(p.z-a.z)*dz)/(dx*dx+dz*dz||1),0,1);return Math.hypot(p.x-a.x-dx*t,p.z-a.z-dz*t);};
   const inBore=p=>layout.tunnels.some(t=>p.x>=t.start-2&&p.x<=t.end+2&&Math.abs(p.z)<t.width/2+2);
   const atJunction=(route,p)=>{
     if(route.samples[0].distanceTo(p)<42||route.samples.at(-1).distanceTo(p)<42)return true;
-    return routeSegments.some(s=>s.route!==route.id&&distance(p,s.a,s.b)<(route.width+s.width)/2+15);
+    return (junctionGrid.get(Math.floor(p.x/junctionCell)+','+Math.floor(p.z/junctionCell))||[]).some(s=>s.route!==route.id&&distance(p,s.a,s.b)<(route.width+s.width)/2+15);
   };
   const point=(route,d)=>route.curve.getPointAt(T.MathUtils.clamp(d/route.length,0,1));
   const tangent=(route,d)=>route.curve.getTangentAt(T.MathUtils.clamp(d/route.length,0,1)).setY(0).normalize();
@@ -27,6 +31,7 @@ export function createRoadGuardrails(T,{root,layout,colliders=[],laserSurfaces=[
     segments.push({route:route.id,side,reason,start:endPoints[0],end:endPoints[1],center,group:segment,collider,roadDistance:centerDistance});
   }
   for(const route of layout.routes){
+    if(route.id==='ocean-highway')continue; // Continuous instanced bridge rails are built with the ocean.
     for(let d=12;d<route.length-12;d+=8){
       const p=point(route,d);if(inBore(p)||atJunction(route,p))continue;
       const v=tangent(route,d),before=tangent(route,d-12),after=tangent(route,d+12),turn=Math.atan2(before.x*after.z-before.z*after.x,before.dot(after)),normal=new T.Vector3(-v.z,0,v.x),nearPortal=route.paved&&layout.tunnels.some(t=>[t.start,t.end].some(x=>Math.abs(p.x-x)>15&&Math.abs(p.x-x)<65&&Math.abs(p.z)<25));

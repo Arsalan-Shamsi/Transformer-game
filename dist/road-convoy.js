@@ -8,6 +8,15 @@ export function createRoadConvoy(T,layout){
   for(let i=0;i<layout.city.xs.length;i++)for(let j=0;j<layout.city.zs.length;j++){const x=layout.city.xs[i],z=layout.city.zs[j],id=cityNodes.get(x+','+z);if(i+1<layout.city.xs.length)street(id,cityNodes.get(layout.city.xs[i+1]+','+z));if(j+1<layout.city.zs.length)street(id,cityNodes.get(x+','+layout.city.zs[j+1]));}
   // Join curve endpoints to the shared intersections without cutting a block.
   for(const [p,id]of [[layout.routes[0].samples.at(-1),cityNodes.get('940,0')],[layout.routes[1].samples.at(-1),node(layout.routes[2].samples[0])]]){const a=node(p);edge(a,id);}
+  // Connect new route endpoints to nearby roads even when spaced samples miss a control point.
+  for(const route of layout.routes){
+    const own=new Set(route.samples.map(p=>node(p)));
+    for(const endpoint of [route.samples[0],route.samples.at(-1)]){
+      const a=node(endpoint);let closest=null,best=35;
+      for(let b=0;b<nodes.length;b++){if(own.has(b))continue;const d=endpoint.distanceTo(nodes[b].p);if(d<best){closest=b;best=d;}}
+      if(closest!==null)edge(a,closest);
+    }
+  }
   function nearest(position){
     const candidates=new Set(),cx=Math.floor(position.x/cell),cz=Math.floor(position.z/cell);
     for(let r=0;r<=5;r++){for(let x=cx-r;x<=cx+r;x++)for(let z=cz-r;z<=cz+r;z++)for(const id of grid.get(x+','+z)||[])candidates.add(id);if(candidates.size&&r>=1)break;}

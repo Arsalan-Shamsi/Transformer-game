@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import * as T from '../dist/vendor/three.module.min.js';
+import {createWorldLayout,createObstacleIndex} from '../dist/world-layout.js';
+import {createOceanWorld} from '../dist/ocean-world.js';
+import {createRoadConvoy} from '../dist/road-convoy.js';
+import {createWorldClearance} from '../dist/world-clearance.js';
+import {islandBiome,SEA_LEVEL} from '../dist/ocean-layout.js';
+const layout=createWorldLayout(T);
+for(const [x,z,name]of [[0,0,'GRASSLAND CLEARING'],[600,0,'EASTGATE TUNNEL'],[-600,0,'NORTHWOOD TUNNEL'],[1500,0,'EASTGATE CITY'],[-1400,0,'NORTHWOOD FOREST'],[5500,0,'AZURE OCEAN'],[5500,190,'AZURE SEA BRIDGE'],[9800,1000,'SUNREACH DESERT'],[10400,-1200,'TITANWOOD REDWOOD FOREST']])assert.equal(layout.regionAt(x,z),name);
+assert(layout.bounds.maxX-layout.bounds.minX>=18000);assert(layout.bounds.maxZ-layout.bounds.minZ>=12000);
+assert(layout.isWater(5500,0));assert(!layout.isWater(5500,190));assert(!layout.isWater(9800,1000));assert(layout.terrainHeight(5500,0)<SEA_LEVEL-100);
+for(const route of layout.routes)for(const p of route.samples)assert(!layout.isWater(p.x,p.z),route.name+' has a continuous dry surface');
+const scene=new T.Scene(),colliders=[],laserSurfaces=[];
+const sea=createOceanWorld(T,{scene,layout,colliders,laserSurfaces});
+assert.equal(sea.trees.length,2400);assert(sea.trees.every(t=>t.height>=120&&t.height<=225&&islandBiome(t.x,t.z)==='redwoods'));
+assert(sea.trees.every(t=>!layout.isRoad(t.x,t.z,10)),'redwood trunks leave drivable trails');
+assert(sea.cacti.length>300&&sea.rocks.length>30);assert(sea.water.geometry.parameters.width>=20000);
+assert(sea.terrain.geometry.attributes.position.count>75000);
+assert(colliders.filter(c=>c.kind==='guardrail').length>900,'ocean bridge has continuous physical rails');
+const index=createObstacleIndex(colliders);
+for(const route of layout.routes)for(const p of route.samples){const test=p.clone();test.y=layout.height(p.x,p.z);assert(!index.resolve(test,1,0),route.name+' centerline is unobstructed');}
+sea.update(1,0);sea.update(1,1);scene.updateMatrixWorld(true);
+scene.traverse(o=>assert([...o.matrixWorld.elements].every(Number.isFinite)));
+const convoy=createRoadConvoy(T,layout),path=convoy.path(new T.Vector3(0,0,-38),new T.Vector3(10500,0,-1400));
+assert(path.some(p=>p.x>4000&&p.x<7000&&Math.abs(p.z-190)<2),'ground routes actually cross the sea bridge');
+assert(path.some(p=>p.x>9000&&p.z< -500),'forest trail connects to the mainland road graph');
+// New island plots clear plants and flatten the actual island mesh; Cancel restores both terrains.
+const mainland=new T.PlaneGeometry(200,200,4,4);mainland.rotateX(-Math.PI/2);
+const originalMainland=mainland.attributes.position.array.slice(),originalIsland=sea.terrain.geometry.attributes.position.array.slice();
+const clearance=createWorldClearance(T,{scene,colliders,laserSurfaces,terrainGeometry:mainland,terrainGeometries:[sea.terrain.geometry]});
+const plot=p=>{const y=layout.height(p.x,p.z)+15;return{bounds:{minX:p.x-45,maxX:p.x+45,minZ:p.z-45,maxZ:p.z+45},y,road:{width:18,points:[{x:p.x,y,z:p.z},{x:p.x+100,y:layout.height(p.x+100,p.z),z:p.z}]}};};
+const tree=sea.trees[0],cactus=sea.cacti[0],plans=[plot(tree),plot(cactus)];clearance.apply(plans);
+assert(colliders.find(c=>c.kind==='tree'&&c.x===tree.x&&c.z===tree.z).cleared,'redwood trunk is cleared for an island base');
+const cactusMesh=sea.desert.children.find(o=>o.isInstancedMesh&&o.count===sea.cacti.length),matrix=new T.Matrix4();
+assert(cactusMesh?.userData.clearable,'desert plants participate in base clearing');cactusMesh.getMatrixAt(0,matrix);assert.equal(matrix.elements[0],0);
+const positions=sea.terrain.geometry.attributes.position;let flattened=0;
+for(let i=0;i<positions.count;i++)if(Math.abs(positions.getX(i)-tree.x)<40&&Math.abs(positions.getZ(i)-tree.z)<40){assert(Math.abs(positions.getY(i)-plans[0].y+.08)<.002);flattened++;}
+assert(flattened>4,'base plot modifies vertices in the island terrain');assert.deepEqual(mainland.attributes.position.array,originalMainland,'a distant island plot leaves mainland terrain intact');
+assert([...positions.array].every(Number.isFinite),'clearing keeps island vertices finite');
+clearance.apply(null);assert.deepEqual(sea.terrain.geometry.attributes.position.array,originalIsland);assert.deepEqual(mainland.attributes.position.array,originalMainland);cactusMesh.getMatrixAt(0,matrix);assert.equal(matrix.elements[0],1);
+console.log('PASS: preserved mainland, 18.5 × 13 km bounds, deep ocean, dry connected sea bridge, island biomes, 2,400 giant redwoods, desert details, physical rails, clear roads, finite geometry and reversible island base clearing.');

@@ -62,7 +62,7 @@ export function createTransformerBehavior(T,{definitions,world,layout,getBase=()
   }
   function steer(state,wanted,{time,dt,travel=false,flying=false,roadFollowing=false,goal,actors=[]}){
     const m=memory(state,time),p=profile(m.id);if(flying||wanted.lengthSq()<.001)return wanted;
-    let cap=state.stairRouting?4.2:m.idling?2.2:travel?92*p.cruiseScale:14*p.cruiseScale;
+    let cap=definitionsById.get(m.id)?.titan?Infinity:state.stairRouting?4.2:m.idling?2.2:travel?92*p.cruiseScale:14*p.cruiseScale;
     if(time-m.lastScan>.18/p.reaction){
       m.lastScan=time;m.speedCap=Infinity;m.yielding=false;const speed=state.velocity.length(),direction=wanted.clone().setY(0).normalize(),remaining=goal?Math.hypot(goal.x-state.root.position.x,goal.z-state.root.position.z):Infinity,look=Math.min(38,6+speed*.6),height=Math.max(0,state.root.position.y-layout.height(state.root.position.x,state.root.position.z));
       for(let d=3;travel&&!state.stairRouting&&d<=look&&d<remaining-1;d+=4){point.copy(state.root.position).addScaledVector(direction,d);const hit=[...world.obstacles.nearby(point.x,point.z,2.5)].some(o=>height<=(o.height||12)+2&&world.obstacles.contact(o,point.x,point.z,1.8));if(hit){m.speedCap=Math.min(m.speedCap,Math.max(0,(d-3)*1.6));m.label='Braking for an obstacle';break;}}

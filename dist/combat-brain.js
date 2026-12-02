@@ -40,7 +40,7 @@ export function createCombatBrain(T,{world,layout,adapter,definition,anchor,line
     }
   }
   function availablePoint(p,unit){
-    layout.clampPosition(p);
+    layout.clampPosition(p);if(layout.isWater?.(p.x,p.z))return false;
     const ground=layout.height(p.x,p.z),surface=world.surfaceAt?.(p.x,p.z,unit.root.position.y+1);
     p.y=surface?.y??ground;
     const ring=Math.hypot(p.x,p.z);
