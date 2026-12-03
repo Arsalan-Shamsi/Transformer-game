@@ -170,6 +170,7 @@ export function createCombatBrain(T,{world,layout,adapter,definition,anchor,line
     }
     let form=base;
     if(!busy&&distance(position,goal)>70&&(state==='searching'||state==='retreating'||state==='advancing'))form=adapter.travelForm(unit.id);
+    if(!busy&&target)form=adapter.combatForm?.(unit.id,{range,low})??form;
     const fire=!!target&&time>=m.aimAt&&time>=m.nextFire&&range<COMBAT_RULES.fireRange&&!['retreating','taking-cover','regrouping'].includes(state)&&laneClear(unit,target,[...squad,...opponents]);
     m.order={combat:true,state,goal,form,stop,fire,target,visible:!!target,walking:form===base,preferredRole:m.role};
     if(busy)m.order={...m.order,state:'defending-mission',goal:position.clone(),stop:true};

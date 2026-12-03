@@ -23,6 +23,7 @@ export function createMissionUI({document,system:s,types}){
     const id=s.adapter.current(),v=s.vitals.get(id);if(!v)return;
     $('player-health-fill').style.width=pct(v.health,v.maxHealth)+'%';$('player-energy-fill').style.width=pct(v.energy,v.maxEnergy)+'%';
     $('player-health-text').textContent=Math.ceil(v.health).toLocaleString()+' / '+v.maxHealth.toLocaleString();$('player-energy-text').textContent=Math.ceil(pct(v.energy,v.maxEnergy))+'%';
+    $('player-armor-state').hidden=!(v.armorMultiplier>1);$('player-armor-state').textContent='TANK ARMOR · +25% HEALTH';
     $('player-vitals').classList.toggle('energy-low',v.energy/v.maxEnergy<.25);$('player-energy-state').textContent=v.state==='stabilizing'?'RATCHET STABILIZING':v.state==='exhausted'?'OUT OF ENERGY · RATCHET RESPONDING':v.energy/v.maxEnergy<.25?'ENERGY LOW · DRINK ENERGON':'SYSTEMS STABLE';
     for(const key of ['metal','pieces','cubes']){$('stock-'+key).textContent=s.bagFor(id)[key];$('mission-stock-'+key).textContent=s.bagFor(id)[key];}
     $('shared-metal-reserve').textContent=s.resources.stock.metal;

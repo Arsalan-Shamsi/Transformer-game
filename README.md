@@ -1,8 +1,10 @@
-# Ocean expansion update
+# Alternate-mode combat update
 
-This source update adds component-aware combiner damage, longer Titan strides, faster jets, and a massive ocean with a desert and redwood island. It starts from GitHub commit `cdb58bc8c8f2bc6ad81d77a7da6cb595bb1218b7`. Updating this repository does not publish or change the live game.
+This source update adds firing from armed alternate modes on both factions, plus 25% extra maximum health in tank and drill-tank forms. It starts from GitHub commit `c8467736e8c44e1fbf3ac8bcc54301968b9dff70` and includes the ocean, island, longer Titan strides and combiner-casualty update. Updating this repository does not publish or change the live game.
 
 To review it, extract the complete project and open a terminal in this folder. On Windows run `py -m http.server 8000 --directory dist`. On macOS/Linux run `python3 -m http.server 8000 --directory dist`. Open http://localhost:8000 in a browser with WebGL enabled. Keep the terminal running while playing. Opening index.html directly from a file browser will not load JavaScript modules correctly.
+
+In Battle Mode, X or the Fire button shoots from an armed alternate form. Hold Shift and move the pointer to aim a tank's turret, then click or press X to fire. Aircraft show the actual cannon direction with a targeting square; X fires while Shift remains boost. Megatron's held gun uses his fusion-cannon damage and fires from its own barrel. Tank transformations preserve the percentage of health remaining, so transforming repeatedly cannot repair damage. See [the alternate-mode combat guide](docs/alternate-mode-combat.md) for coverage, balance and checks.
 
 To reach the new island, take the east tunnel into Eastgate City, then follow the paved road east from the city at z = 190 onto the Azure Sea Bridge. The bridge leads to Sunreach Island, with a desert highway and a dirt trail through Titanwood's giant redwoods. Aircraft can cross the ocean directly. H opens the roster; choose All Transformers to try the Titans and all combiner teams.
 

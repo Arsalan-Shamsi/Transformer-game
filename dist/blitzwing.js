@@ -87,5 +87,7 @@ export function createBlitzwing(T) {
     else{for(const p of parts){const pose=p.poses[current];p.mesh.position.copy(pose.p);p.mesh.quaternion.copy(pose.q);p.mesh.scale.copy(pose.s);if(current===0&&p.limb&&speed>.01){const angle=Math.sin(phase+(p.limb.startsWith('left')?0:Math.PI))*Math.min(speed/5,1)*(p.limb.endsWith('Leg')?.35:-.25);q.setFromAxisAngle(axis,angle);p.mesh.position.sub(pivots[p.limb]).applyQuaternion(q).add(pivots[p.limb]);p.mesh.quaternion.premultiply(q);}}}
     return false;
   }
+  for(const p of parts)if(p.poses[0].p.x===.66&&p.mesh.geometry.type==='CylinderGeometry'){const h=p.mesh.geometry.parameters.height;p.combat={modes:[1,2],role:'barrel',pivot:[0,1.65,.3],...(h<.03?{muzzle:[0,h/2+.035,0]}:{})};}
+  for(const p of parts.slice(0,4))p.combat={mode:1,role:'turret',pivot:[0,1.65,.3]};
   snap();return{group,parts,snap,begin,update,get current(){return current;}};
 }

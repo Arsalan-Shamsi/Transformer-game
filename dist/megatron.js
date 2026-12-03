@@ -76,5 +76,7 @@ export function createMegatron(T) {
   function beginSpecial(mode){special={mode,time:0,scale:group.scale.x,from:parts.map(p=>({p:p.mesh.position.clone(),q:p.mesh.quaternion.clone(),s:p.mesh.scale.clone()}))};}
   function stepSpecial(dt){if(!special)return false;special.time=Math.min(1,special.time+dt/1.75);for(let i=0;i<parts.length;i++){const p=parts[i],a=special.from[i],b=special.mode===4?p.g:p.r;let f=T.MathUtils.clamp((special.time-p.delay)/(1-p.delay),0,1);f=f*f*(3-2*f);p.mesh.position.lerpVectors(a.p,b.p,f);p.mesh.quaternion.slerpQuaternions(a.q,b.q,f);p.mesh.scale.lerpVectors(a.s,b.s,f);}const e=special.time*special.time*(3-2*special.time);group.scale.setScalar(T.MathUtils.lerp(special.scale,special.mode===4?.38:1,e));if(special.time===1){group.userData.form=special.mode===4?'gun':'robot';special=null;return true;}return false;}
   function reset(){special=null;group.userData.form='robot';group.position.set(0,0,0);group.rotation.set(0,0,0);group.scale.setScalar(1);update(0,0,0);}
+  for(const p of parts)if(p.r.p.x===2.2){const h=p.mesh.geometry.parameters.height;p.combat={modes:[1,4],role:'barrel',pivot:[0,1.55,.48],...(h<.03?{muzzle:[0,h/2+.035,0]}:{})};}
+  for(const p of parts.slice(0,5))p.combat={mode:1,role:'turret',pivot:[0,1.55,.48]};
   update(0,0,0);return{group,parts,update,beginSpecial,stepSpecial,reset,get specialActive(){return !!special;}};
 }

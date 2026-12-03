@@ -72,9 +72,10 @@ export function createBattleMode(T,{scene,layout,world,definitions,models,adapte
   function fireNPC(unit,intent){
     const target=intent?.target;
     if(!intent?.fire||!target||!target.root.visible||!alive(target.id)||!alive(unit.id)||(adapter.weaponReady?.(unit.id)??true)===false)return false;
-    const from=adapter.muzzle?.(unit.id)||anchor(unit.id,unit.root);
-    const to=brain.shot(unit,target,time),direction=to.clone().sub(from).normalize();
-    let end=to.clone(),hit=null,range=Math.min(230,from.distanceTo(to)+8);
+    const to=brain.shot(unit,target,time),shot=adapter.shot?.(unit.id,to);
+    if(shot&&!shot.aligned)return false;
+    const from=shot?.from||adapter.muzzle?.(unit.id)||anchor(unit.id,unit.root),direction=shot?.direction||to.clone().sub(from).normalize();
+    let hit=null,range=Math.min(shot?.range||230,from.distanceTo(to)+8),end=from.clone().addScaledVector(direction,range);
     const sight=new T.Ray(from,direction);
     for(const candidate of all()){
       if(candidate.id===unit.id)continue;
@@ -115,8 +116,8 @@ export function createBattleMode(T,{scene,layout,world,definitions,models,adapte
   function setEnabled(value){enabled=!!value;shotAt=time-10;for(const s of adapter.vitals().stats.values()){s.health=s.maxHealth;if(s.state==='destroyed'||s.state==='broken')s.state='ready';}destroyed.clear();nextEncounter=time+180+random()*240;nextCityRaid=time+900+random()*900;for(const p of world.life.people){p.incapacitated=false;p.health=100;p.model.visible=true;p.fleeUntil=0;p.threat=null;}reset();}
   function shoot(){
     if(!enabled||time-shotAt<.32||!alive(adapter.current())||!adapter.canFire())return false;shotAt=time;
-    const shooter=adapter.current(),from=adapter.muzzle?.(shooter)||anchor(shooter,adapter.player()),direction=adapter.aim().normalize();ray.set(from,direction);
-    let hit=null,range=330;
+    const shooter=adapter.current(),shot=adapter.playerShot?.(),from=shot?.from||adapter.muzzle?.(shooter)||anchor(shooter,adapter.player()),direction=(shot?.direction||adapter.aim()).normalize();ray.set(from,direction);
+    let hit=null,range=shot?.range||330;
     for(const a of all()){if(faction(a.id)===faction(shooter))continue;const intersection=intersectActor(ray,a),p=intersection?.point;if(p){const d=p.distanceTo(from);if(d<range&&lineClear(from,p)){range=d;hit={id:a.id,component:intersection.component};}}}
     if(faction(shooter)==='decepticon')for(const person of world.life.people){if(person.incapacitated)continue;const p=ray.intersectSphere(new T.Sphere(person.model.position.clone().add(new T.Vector3(0,1,0)),1.1),new T.Vector3());if(p){const d=p.distanceTo(from);if(d<range&&lineClear(from,p)){range=d;hit={person};}}}
     const end=from.clone().addScaledVector(direction,range);if(lineClear(from,end)){tracer(from,end,faction(shooter),shooter);if(hit?.id)damage(hit.id,adapter.damageFor?.(shooter)??(shooter==='omega'?850:150),shooter,end,hit.component);if(hit?.person)civilianHit(hit.person);}else tracer(from,from.clone().addScaledVector(direction,8),faction(shooter),shooter);
@@ -173,8 +174,10 @@ export function createBattleMode(T,{scene,layout,world,definitions,models,adapte
       const flightY=flying&&!landing?world.flightFloor(a.root.position.x,a.root.position.z,a.id==='omega'?220:65):world.surfaceAt(a.root.position.x,a.root.position.z,a.root.position.y+1).y;
       a.root.position.y+=T.MathUtils.clamp(flightY-a.root.position.y,-70*dt,40*dt);
       a.root.userData.combatState=landing?'landing':tactical?.evading?'evading':intent?.state||a.state;
-      if(a.velocity.length()>.4)a.root.rotation.y=Math.atan2(a.velocity.x,a.velocity.z);a.phase+=adapter.phaseAdvance?.(a.id,a.velocity.length()*dt)??a.velocity.length()*dt*1.7;a.wheel+=a.velocity.length()*dt/.5;adapter.pose(a.id,desired,dt,a.phase,a.velocity.length(),false,a.wheel);
-      if(intent&&!landing&&!tactical?.evading)fireNPC(a,intent);
+      if(a.velocity.length()>.4&&!flying)a.root.rotation.y=Math.atan2(a.velocity.x,a.velocity.z);
+      if(flying){const angle=target&&!target.person?Math.atan2(target.root.position.x-a.root.position.x,target.root.position.z-a.root.position.z):a.velocity.length()>.4?Math.atan2(a.velocity.x,a.velocity.z):a.root.rotation.y,difference=Math.atan2(Math.sin(angle-a.root.rotation.y),Math.cos(angle-a.root.rotation.y));a.root.rotation.y+=T.MathUtils.clamp(difference,-1.4*dt,1.4*dt);}
+      a.phase+=adapter.phaseAdvance?.(a.id,a.velocity.length()*dt)??a.velocity.length()*dt*1.7;a.wheel+=a.velocity.length()*dt/.5;adapter.pose(a.id,desired,dt,a.phase,a.velocity.length(),false,a.wheel);
+      if(intent&&!landing&&(!tactical?.evading||adapter.canFireForm?.(a.id,current)))fireNPC(a,intent);
       // Civilian raids retain their separate, rare schedule.
       if(target?.person&&time>a.cooldown&&(adapter.weaponReady?.(a.id)??true)){
         a.cooldown=time+1.6+random()*2.7;
@@ -193,7 +196,7 @@ export function createBattleMode(T,{scene,layout,world,definitions,models,adapte
       const busy=adapter.busy?.(a.id)??false;
       let intent=brain.think(a,{time,opponents:opponents.filter(e=>alive(e.id)),squad:friends,companion:true,leader,busy});
       const tactical=!busy?escortTactics.order(a):null;
-      if(tactical?.evading)intent={...intent,combat:true,state:'evading',goal:tactical.goal.clone(),form:tactical.form,stop:false,fire:false,visible:false,walking:false};
+      if(tactical?.evading)intent={...intent,combat:true,state:'evading',goal:tactical.goal.clone(),form:tactical.form,stop:false,fire:!!intent?.fire&&!!adapter.canFireForm?.(a.id,tactical.form),visible:!!intent?.visible,walking:false};
       else if(tactical&&intent)intent={...intent,form:tactical.form};
       if(!intent){a.root.userData.combatState='following';a.root.userData.battleState='following';continue;}
       a.root.userData.battleState=intent.visible?'attacking':'searching';

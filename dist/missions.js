@@ -11,7 +11,7 @@ export const MISSION_TYPES={
 };
 
 export function createMissionSystem(T,{scene,layout,people,definitions,adapter,document=null}){
-  const vitals=createTransformerVitals(definitions),resources=createMissionResources(T,{scene,layout,people});
+  const vitals=createTransformerVitals(definitions,{getForm:adapter.form,ready:adapter.ready}),resources=createMissionResources(T,{scene,layout,people});
   const {depot,base,bay,stock,distance}=resources,jobs=new Map(),bags=new Map(),bars=new Map(),history=[],drinks=[];
   let time=0,production=false,medicTarget=null,medicTimer=0,ratchetReserveTimer=0,temporaryMedic=false,refreshTime=0,omegaAnchor=null,idleTime=0,lastCommander=null;
   const say=message=>adapter.notice?.(message),rootFor=id=>adapter.rootFor(id),name=id=>adapter.name(id);
@@ -250,7 +250,7 @@ export function createMissionSystem(T,{scene,layout,people,definitions,adapter,d
     }
   }
   const inventory=createEnergonInventory({vitals,resources,adapter:{...adapter,busy:id=>jobs.has(id)},bagFor,onDrink:drinkEffect});
-  function update(dt){if(!Number.isFinite(dt)||dt<0)return;time+=dt;resources.update(dt,time);vitals.tick(dt,adapter.actors().map(a=>({...a,working:jobs.has(a.id)})));inventory.update(dt);tickJobs(dt);tickRescue(dt);tickRepairs(dt);updateIdleRefinery(dt);updateDrinks(dt);refreshTime+=dt;ui?.updateHUD();if(refreshTime>.75){refreshTime=0;ui?.refresh();}}
+  function update(dt){if(!Number.isFinite(dt)||dt<0)return;time+=dt;vitals.syncForms();resources.update(dt,time);vitals.tick(dt,adapter.actors().map(a=>({...a,working:jobs.has(a.id)})));inventory.update(dt);tickJobs(dt);tickRescue(dt);tickRepairs(dt);updateIdleRefinery(dt);updateDrinks(dt);refreshTime+=dt;ui?.updateHUD();if(refreshTime>.75){refreshTime=0;ui?.refresh();}}
   const api={vitals,resources,jobs,bags,inventory,toggleOmegaBase,history,assign,recall,cancelAll,update,directive,interact,drink,bagFor,context,updateWorldBars,isAssigned:id=>jobs.has(id)||!!isReceivingRepair(id),isReceivingRepair,isExhausted:vitals.isExhausted,eligible,definitions,get production(){return production;},get medicTarget(){return medicTarget;},get time(){return time;},adapter};
   const ui=document?createMissionUI({document,system:api,types:MISSION_TYPES}):null;
   api.toggle=()=>ui?.toggle();api.close=()=>{ui?.toggle(false);ui?.toggleInventory(false);};api.toggleInventory=()=>ui?.toggleInventory();api.refresh=()=>ui?.refresh();api.isOpen=()=>!!ui?.isOpen||!!ui?.inventoryOpen;

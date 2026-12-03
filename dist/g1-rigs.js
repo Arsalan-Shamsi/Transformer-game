@@ -146,13 +146,13 @@ export function createClassicRig(T,def){
       }else if(kind==='microscope'){
         eb(m,[2.5,.3,2.1],'dark',[0,.2,0]);eb(m,[.55,2.8,.55],'body',[0,1.7,-.6],{vr:[-.3,0,0],r:[0,4.8,-.95],rs:[1,.7,1]});ec(m,.32,.32,1.8,'dark',[0,3.15,.2],{vr:[P-.3,0,0],r:[.95,5,-.9],rs:[1,.7,1]});eb(m,[1.9,.18,1.4],'accent',[0,1.3,.55]);
       }else{
-        eb(m,[1.2,1.7,2.5],'body',[0,1.2,0]);ec(m,.38,.5,3.3,'accent',[0,1.6,2.4],{vr:[P,0,0],r:[-1.6,3.1,.3],rr:[P,0,0],rs:[.8,.8,.55]});eb(m,[.65,1.5,.7],'dark',[0,.6,-.7],{vr:[-.3,0,0]});ec(m,.65,.65,.15,'glass',[0,1.6,4.1],{vr:[P,0,0]});
+        eb(m,[1.2,1.7,2.5],'body',[0,1.2,0]);ec(m,.38,.5,3.3,'accent',[0,1.6,2.4],{vr:[P,0,0],r:[-1.6,3.1,.3],rr:[P,0,0],rs:[.8,.8,.55]}).combat={mode:m,role:'barrel',muzzle:[0,1.81,0],pivot:[0,1.6,0]};eb(m,[.65,1.5,.7],'dark',[0,.6,-.7],{vr:[-.3,0,0]});ec(m,.65,.65,.15,'glass',[0,1.6,4.1],{vr:[P,0,0]});
       }
       return;
     }
     if(['base','battlestation','boat'].includes(kind)){
       eb(m,[8,.3,6],'accent',[0,.25,0],{r:[0,4.4,-1.2],rs:[.28,1,.25]});
-      for(const s of [-1,1]){eb(m,[1.4,4,1.6],'body',[s*2.7,2.1,-.4],{r:[s*1.1,4.6,-1],rs:[.5,.6,.4]});ec(m,.22,.3,2.7,'dark',[s*2.7,3.7,1.5],{vr:[P,0,0]});}
+      for(const s of [-1,1]){eb(m,[1.4,4,1.6],'body',[s*2.7,2.1,-.4],{r:[s*1.1,4.6,-1],rs:[.5,.6,.4]});ec(m,.22,.3,2.7,'dark',[s*2.7,3.7,1.5],{vr:[P,0,0]}).combat={mode:m,role:'barrel',muzzle:[0,1.4,0],pivot:[s*2.7,3.7,.15]};}
       eb(m,[2.5,1,3.2],'body',[0,1.0,.7]);if(kind==='boat')eb(m,[4.5,.3,10.5],'dark',[0,.8,0],{r:[0,4.5,-1.3],rs:[.3,.8,.45]});
       return;
     }
@@ -168,9 +168,9 @@ export function createClassicRig(T,def){
       eb(m,[.75,.5,2.2],'body',[0,1.15,0],{r:[0,4.4,-1],rs:[1,.7,.4]});eb(m,[.8,.15,1.0],'dark',[0,1.57,-.6]);eb(m,[1.8,.12,.16],'silver',[0,1.9,1.2]);
     }else if(kind==='tank'||kind==='drill'){
       for(const s of [-1,1]){eb(m,[.62,.75,4.8],'dark',[s*1.22,.48,0],{r:[s*1.05,1.45,-.6],rr:[P,0,0],rs:[1,1,.7]});for(let i=0;i<6;i++)ec(m,.28,.28,.66,'silver',[s*1.25,.5,-1.75+i*.7],{vr:[0,0,P]});}
-      eb(m,[1.5,.75,1.7],'accent',[0,1.65,0],{r:[0,4.5,-.8],rs:[1,1,.5]});
+      eb(m,[1.5,.75,1.7],'accent',[0,1.65,0],{r:[0,4.5,-.8],rs:[1,1,.5]}).combat={mode:m,role:'turret',pivot:[0,1.65,0]};
       if(kind==='drill'){const geo=new T.ConeGeometry(.72,2.7,12);geo.rotateX(P);extra(m,geo,'gold',[0,1.05,2.9],{r:[0,4.5,-1.2],rr:[-P,0,0],rs:[.8,.8,.7]});}
-      else ec(m,.19,.25,3.6,'dark',[0,1.8,2.0],{vr:[P,0,0],r: def.id==='warpath'?[0,4.45,1]:[0,4.5,-1.25],rr:[P,0,0],rs:[.8,.8,.7]});
+      else ec(m,.19,.25,3.6,'dark',[0,1.8,2.0],{vr:[P,0,0],r: def.id==='warpath'?[0,4.45,1]:[0,4.5,-1.25],rr:[P,0,0],rs:[.8,.8,.7]}).combat={mode:m,role:'barrel',muzzle:[0,1.84,0],pivot:[0,1.65,0]};
     }else if(kind==='train'){
       eb(m,[2.3,1.5,4.8],'body',[0,1.1,0],{r:[0,4.5,-.9],rs:[.8,.8,.3]});ec(m,.8,.8,3.5,'accent',[0,1.6,1],{vr:[P,0,0]});ec(m,.22,.28,.8,'dark',[0,2.5,1.3]);for(const s of [-1,1])for(let i=0;i<5;i++)ec(m,.42,.42,.2,'dark',[s*1.17,.45,-1.6+i*.8],{vr:[0,0,P],wheel:true});
     }else{
@@ -183,7 +183,7 @@ export function createClassicRig(T,def){
       if(['firetruck','crane','tow'].includes(kind)){eb(m,[.55,.35,4.5],kind==='crane'?'gold':'silver',[.3,y+.35,-.5],{r:[.7,4.9,-1.15],rr:[P,0,0],rs:[1,1,1]});if(kind==='firetruck')for(let i=0;i<9;i++)eb(m,[1.2,.07,.12],'silver',[.3,y+.58,-2.2+i*.45]);}
       if(kind==='dump'){eb(m,[2.5,.25,3.0],'accent',[0,1.4,-1.2]);for(const s of [-1,1])eb(m,[.2,1.2,3],'body',[s*1.2,1.9,-1.2]);}
       if(def.flames)for(const s of [-1,1])eb(m,[.22,.08,1.3],'yellow',[s*.4,1.43,1.1],{r:[s*.4,4.5,.76],rr:[P,0,0],rs:[1,.7,1]});
-      if(def.artillery)for(const s of [-1,1])ec(m,.18,.22,3.7,'dark',[s*.4,y+.5,-.3],{vr:[P,0,0],r:[s*.6,5.4,-1.1],rr:[0,0,0],rs:[1,1,1]});
+      if(def.artillery)for(const s of [-1,1])ec(m,.18,.22,3.7,'dark',[s*.4,y+.5,-.3],{vr:[P,0,0],r:[s*.6,5.4,-1.1],rr:[0,0,0],rs:[1,1,1]}).combat={mode:m,role:'barrel',muzzle:[0,1.9,0],pivot:[s*.4,y+.5,-2.15]};
     }
   }
   for(const mode of modes.filter(m=>m.mode!==0))build(mode.kind,mode.mode);

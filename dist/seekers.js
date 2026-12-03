@@ -59,5 +59,6 @@ export function createSeeker(T,id) {
   box([1.7,1.03,.24],'body',[0,4.52,-.72],[0,.5,-.28],{vr:[P,0,0],vs:[.8,2,1],delay:.16});
   const pivots={leftLeg:new T.Vector3(-.59,3,0),rightLeg:new T.Vector3(.59,3,0),leftArm:new T.Vector3(-1.48,5,0),rightArm:new T.Vector3(1.48,5,0)},q=new T.Quaternion(),axis=new T.Vector3(1,0,0);
   function update(blend,phase,speed){for(const p of parts){let f=T.MathUtils.clamp((blend-p.delay)/(1-p.delay),0,1);f=f*f*(3-2*f);p.mesh.position.lerpVectors(p.r.p,p.v.p,f);p.mesh.scale.lerpVectors(p.r.s,p.v.s,f);p.mesh.quaternion.slerpQuaternions(p.r.q,p.v.q,f);if(p.limb&&blend<1&&speed>.01){const a=Math.sin(phase+(p.limb.startsWith('left')?0:Math.PI))*Math.min(speed/5,1)*(1-blend)*(p.limb.endsWith('Leg')?.36:-.26);q.setFromAxisAngle(axis,a);p.mesh.position.sub(pivots[p.limb]).applyQuaternion(q).add(pivots[p.limb]);p.mesh.quaternion.premultiply(q);}}}
+  for(const p of parts)if(Math.abs(p.r.p.x)===1.96&&p.mesh.geometry.type==='CylinderGeometry'){const h=p.mesh.geometry.parameters.height;p.combat={mode:2,role:'barrel',pivot:[p.v.p.x,p.v.p.y,-.9],...(h<.03?{muzzle:[0,h/2+.02,0]}:{})};}
   update(0,0,0);return{group,parts,update};
 }
