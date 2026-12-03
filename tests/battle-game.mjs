@@ -9,7 +9,7 @@ const roster=scene.userData.activeRosters;
 assert(roster.ids.has('omega'));for(const id of ['blitzwing','hotrod','ratbat','galvatron','silverbolt','metroplex'])assert(!roster.ids.has(id),'no later cast '+id);
 assert(roster.ids.has('skyfire'));assert(roster.ids.has('devastator'));assert(!roster.ids.has('superion'));
 assert(battle.actors.has('megatron'));assert(!battle.actors.has('blitzwing'));
-for(const a of battle.actors.values())assert(Math.abs(a.root.position.y)<8,'opposition starts grounded');
+for(const a of battle.actors.values())assert(Math.abs(a.root.position.y-scene.userData.layout.height(a.root.position.x,a.root.position.z))<8,'opposition starts grounded relative to the local terrain, including the island');
 const optimus=scene.children.find(o=>o.name==='Player');
 for(const id of ['optimus','ironhide','wheeljack','ratchet']){const model=scene.getObjectByName(missions.definitions.find(d=>d.id===id).name);assert(model.parent.visible);assert(Math.abs(model.parent.position.y)<8);}
 const meg=battle.actors.get('megatron'),hound=missions.adapter.rootFor('hound');

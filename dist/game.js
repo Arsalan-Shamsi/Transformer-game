@@ -375,7 +375,16 @@ function start(T, createBlitzwing, createIronhide, createMegatron, createSeeker,
     scene.userData.rosterMode=mode;scene.userData.activeRosters=rosterPresets[mode];
     battle?.setEnabled(false);chooseCharacter(leader,true);battle?.setEnabled(experience==='battle');filterHangar();notice(rosterPresets[mode].label+' · H chooses a Transformer · M changes roster');
   }
-  const buddyOf=id=>{const ids=selectableTeam(id).filter(key=>!(heldMegatron&&key==='megatron')&&!storedCassettes.has(key)&&(!battle?.enabled||battle.alive(key))&&!ejectingCassettes.has(key)&&(!missions?.isAssigned(key)||key===id)&&(!missions?.isExhausted(key)||key===id));return ids.length?ids[(ids.indexOf(id)+1)%ids.length]:id;};
+  const livingTeam=id=>selectableTeam(id).filter(key=>modeAllows(key)&&factionFor(key)===factionFor(id)&&(!battle?.enabled||battle.alive(key)));
+  const switchableTeam=id=>livingTeam(id).filter(key=>!(heldMegatron&&key==='megatron')&&!storedCassettes.has(key)&&!ejectingCassettes.has(key)&&(!missions?.isAssigned(key)||key===id)&&(!missions?.isExhausted(key)||key===id));
+  const buddyOf=id=>{const ids=switchableTeam(id);return ids.length?ids[(ids.indexOf(id)+1)%ids.length]:id;};
+  function switchUnavailableMessage(id){
+    const faction=factionFor(id)==='autobot'?'Autobot':'Decepticon',living=livingTeam(id);
+    if(battle?.enabled&&!battle.alive(id))return'Your '+faction+' squad has been defeated. M → choose a roster to start a new battle.';
+    if(battle?.enabled&&living.length===1&&living[0]===id)return names[id]+' is your last surviving '+faction+'. You stay in control.';
+    const deployed=living.filter(key=>key!==id&&!storedCassettes.has(key)&&!ejectingCassettes.has(key)&&!(heldMegatron&&key==='megatron'));
+    return deployed.length?'Your remaining '+faction+' teammates are on missions or recovering. You stay in control of '+names[id]+'.':'No other deployed '+faction+' is available to switch to. You stay in control of '+names[id]+'.';
+  }
   const formsFor=id=>id==='omega'?[0,1,2]:isCityTitan(id)?[baseForm(id)]:isCombined(id)?[teamById[id].camera?3:0]:isClassic(id)?[...new Set([baseForm(id),...CLASSIC_BY_ID[id].alts.map(a=>a.mode)])]:id==='blitzwing'?[0,1,2]:id==='megatron'?[0,4,1]:id in cassetteRigs?[baseForm(id),3]:isSeeker(id)?[0,2]:[0,1];
   const nextForm=(id,f)=>{const forms=formsFor(id);return forms[(forms.indexOf(f)+1)%forms.length];};
   const simpleBlends={optimus:0,ironhide:0,soundwave:0,ravage:0,laserbeak:0,rumble:0,frenzy:0,wheeljack:0,ratchet:0,bumblebee:0,megatron:0,starscream:0,thundercracker:0,skywarp:0};
@@ -388,7 +397,11 @@ function start(T, createBlitzwing, createIronhide, createMegatron, createSeeker,
   companion.userData.actor='ironhide';
   function addFollower(){const root=new T.Group();root.name='Formation '+(followerStates.length+1);root.visible=false;scene.add(root);const state={root,velocity:new T.Vector3(),phase:0,wheel:0,fallVelocity:0};followerStates.push(state);return state;}
   for(let i=0;i<Math.max(autobots.length,decepticons.length)+2;i++)addFollower();
-  function put(root,id){root.add(ensureModel(id));root.userData.actor=id;root.visible=true;}
+  function put(root,id){
+    // Reused slots may still contain a casualty or a temporary medic. Keep one actor per root without resetting its pose.
+    for(const [other,model]of Object.entries(models))if(other!==id&&model.parent===root)storageFor(other).add(model);
+    root.add(ensureModel(id));root.userData.actor=id;root.visible=true;
+  }
   const nativeActorForm=id=>id==='omega'&&omegaFlight>.999?2:isCombined(id)?(teamById[id].camera?3:0):isClassic(id)?classicRigs[id]?.current??baseForm(id):id==='blitzwing'?blitzwing.current:id==='megatron'&&heldMegatron?4:id in simpleBlends?(simpleBlends[id]>.99999?alternateForm(id):baseForm(id)):baseForm(id);
   const actorForm=id=>{const value=nativeActorForm(id);return value===2&&!canFly(id)?baseForm(id):value;};
   const ready=id=>isClassic(id)?!classicRigs[id]?.transitioning:id==='megatron'&&megatron.specialActive?false:id==='blitzwing'?blitzwing.current===blitzDesired:id in simpleBlends?(simpleBlends[id]===0||simpleBlends[id]===1):true;
@@ -424,6 +437,7 @@ function start(T, createBlitzwing, createIronhide, createMegatron, createSeeker,
   function toggleHangar(value=!hangarOpen){hangarOpen=value;$('hangar').hidden=!value;keys.clear();fireQueued=false;dragging=false;if(value){filterHangar();$('hangar-search').focus();}else canvas.focus({preventScroll:true});}
   function filterHangar(){const query=String($('hangar-search').value||'').trim().toLowerCase();let count=0;for(const id of [...autobots,...decepticons,...allTeams.map(team=>team.id)]){const data=CLASSIC_BY_ID[id]||teamById[id],text=[names[id],data?.team,...(data?.aliases||[])].join(' ').toLowerCase(),show=modeAllows(id)&&(hangarFaction==='all'||factionFor(id)===hangarFaction)&&text.includes(query);$('pick-'+id).hidden=!show;if(show)count++;}$('hangar-count').textContent=count+' CHARACTERS';}
   function promoteActor(actor){
+    if(actor===character)return;
     const state=followerStates.find(state=>state.root.visible&&state.root.userData.actor===actor);
     if(!state||state.root===companion)return;
     const first=followerStates[0],a=companion.userData.actor,b=state.root.userData.actor,p=companion.position.clone(),q=companion.quaternion.clone();
@@ -500,7 +514,7 @@ function start(T, createBlitzwing, createIronhide, createMegatron, createSeeker,
   function hideWelcome() { if (!moved) { moved = true; $('welcome').classList.add('hidden'); } }
   const formButtons=[['robot-tab',0],['vehicle-tab',1],['jet-tab',2],['cassette-tab',3],['gun-tab',4],['beast-tab',5],['second-vehicle-tab',6],['third-form-tab',7],['fourth-form-tab',8]];
   function updateUI() {
-    const forms=formsFor(character),next=nextForm(character,form),team=selectableTeam(character),nextBuddy=buddyOf(character),locked=transforming||megaReturning||!!assembly,combination=teamById[character]||teamByMember[character];
+    const forms=formsFor(character),next=nextForm(character,form),nextBuddy=buddyOf(character),locked=transforming||megaReturning||!!assembly,combination=teamById[character]||teamByMember[character];
     document.body.dataset.faction=decepticon()?'decepticon':'autobot';document.body.dataset.character=character;document.body.dataset.form=formName(form);document.body.dataset.combiner=String(combineKey(character));
     $('roster-mode-label').textContent=rosterMode==='s1'?'G1 SEASON 1 + OMEGA':rosterMode==='g1'?'1986 G1':'ALL TRANSFORMERS';
     $('hangar-era').textContent=rosterPresets[rosterMode].label.toUpperCase();
@@ -512,7 +526,10 @@ function start(T, createBlitzwing, createIronhide, createMegatron, createSeeker,
     $('transform').setAttribute('aria-label',`Transform into ${formName(next)} mode`);$('mode-label').textContent=assembly?(assembly.direction==='combine'?'COMBINING':'SEPARATING'):landing?'AUTO LANDING':transforming?'TRANSFORMING':isCombined(character)&&character!=='reflector'?'COMBINER MODE':formName(form).toUpperCase()+' MODE';
     $('move-label').textContent=stationary(character,form)?'Stationary':form===0||form===5?'Move':form===2?'Throttle / turn':'Drive / steer';$('boost-label').textContent=stationary(character,form)?'—':form===0?'Aim':form===5?'Sprint':'Boost';
     $('omega-status').hidden=character!=='omega';updateCannonUI();const titanHeight=isCityTitan(character)?models[character].userData.height:0,shadowSpan=character==='omega'?24*omegaScale:titanHeight?titanHeight*1.1:24;Object.assign(sun.shadow.camera,{left:-shadowSpan,right:shadowSpan,top:shadowSpan,bottom:-shadowSpan,far:Math.max(230,titanHeight*4)});sun.shadow.camera.updateProjectionMatrix();
-    $('squad-panel').hidden=false;$('buddy-name').textContent=names[nextBuddy].toUpperCase();$('buddy-status').textContent='S CYCLES · '+team.length+' AVAILABLE';$('switch-buddy').setAttribute('aria-label','Switch control to '+names[nextBuddy]);$('switch-buddy').disabled=locked;
+    const readyTeammates=switchableTeam(character).filter(id=>id!==character),lastSurvivor=battle?.enabled&&battle.alive(character)&&livingTeam(character).length===1;
+    $('squad-panel').hidden=false;$('buddy-name').textContent=nextBuddy===character?'NO TEAMMATE READY':names[nextBuddy].toUpperCase();
+    $('buddy-status').textContent=lastSurvivor?'LAST SURVIVING '+(decepticon()?'DECEPTICON':'AUTOBOT'):readyTeammates.length?'S CYCLES · '+readyTeammates.length+' TEAMMATE'+(readyTeammates.length===1?'':'S')+' READY':'NO TEAMMATE AVAILABLE';
+    $('switch-buddy').setAttribute('aria-label',nextBuddy===character?'No teammate available':'Switch control to '+names[nextBuddy]);$('switch-buddy').disabled=locked||nextBuddy===character;
     $('movement-keys').innerHTML='<kbd>W</kbd><kbd>A</kbd><kbd>↓</kbd><kbd>'+(combineKey(character)?'→':'D')+'</kbd>';
     $('combine-panel').hidden=!combination;$('combine').disabled=locked;$('combine-label').textContent=assembly?(assembly.direction==='combine'?'COMBINING…':'SEPARATING…'):isCombined(character)?'SEPARATE':'FORM '+(combination?.name||'').toUpperCase();$('combine-hint').textContent=combination?combination.members.length+' ORIGINAL COMPONENTS · → MOVES RIGHT':'';
     $('flight-controls').hidden=form!==2;$('altitude').hidden=form!==2;$('touch-flight').hidden=form!==2;
@@ -575,22 +592,24 @@ function start(T, createBlitzwing, createIronhide, createMegatron, createSeeker,
     blitzwing.snap(0);promoteNext();reset(false);battle?.reset();updateUI();if(!initial){hideWelcome();notice(rosterPresets[rosterMode].label+' · '+(decepticon()?'Decepticon':'Autobot')+' roster deployed · S switches teammates');}canvas.focus({preventScroll:true});
   }
   function takeControl(next){
+    // Internal mission and casualty handoffs cannot change sides or select a destroyed actor.
+    if(next===character||!modeAllows(next)||factionFor(next)!==factionFor(character)||battle?.enabled&&!battle.alive(next))return false;
     clearCannon();
     ensureVisibleActor(next);promoteActor(next);
     const old=character,oldPosition=player.position.clone(),oldYaw=yaw,oldSpeed=truckSpeed,newForm=actorForm(next);
     if(old in simpleBlends)simpleBlends[old]=blend;
     player.position.copy(companion.position);companion.position.copy(oldPosition);yaw=companion.rotation.y;companion.rotation.set(0,oldYaw,0);
-    put(player,next);put(companion,old);character=next;form=targetForm=newForm;blend=simpleBlends[next]??(newForm===0?0:1);
+    put(player,next);put(companion,old);if(battle?.enabled&&!battle.alive(old))companion.visible=false;character=next;form=targetForm=newForm;blend=simpleBlends[next]??(newForm===0?0:1);
     standingSupport=expandedWorld.surfaceAt(player.position.x,player.position.z,player.position.y+.6);fallVelocity=0;
     altitude=Math.max(0,player.position.y-height(player.position.x,player.position.z));if(newForm===2)altitude=Math.max(1.6,altitude);
     actorLods[next]?.restore();
     truckSpeed=newForm===2?oldSpeed:0;velocity.set(0,0,0);for(const state of followerStates){state.velocity.set(0,0,0);state.basePath=null;}keys.clear();lastLook=elapsed;
-    promoteNext();updateUI();hideWelcome();notice(isCityTitan(character)?names[character]+' · CITY TITAN · Transformations locked until world expansion':character==='omega'?'Omega Supreme · F fires the laser cannon · Drag to aim':'Controlling '+names[character]+' · S switches to '+names[buddyOf(character)]);canvas.focus({preventScroll:true});
+    promoteNext();updateUI();hideWelcome();notice(isCityTitan(character)?names[character]+' · CITY TITAN · Transformations locked until world expansion':character==='omega'?'Omega Supreme · F fires the laser cannon · Drag to aim':'Controlling '+names[character]+' · S switches to '+names[buddyOf(character)]);canvas.focus({preventScroll:true});return true;
   }
   function switchBuddy() {
     if(transforming||megaReturning||assembly){notice('Finish transforming before switching teammates.');return;}
     const next=buddyOf(character);
-    if(next===character){notice('Your other teammates are on missions or waiting for Ratchet.');return;}
+    if(next===character){updateUI();notice(switchUnavailableMessage(character));return;}
     if(canFly(character)&&form===2&&!canFly(next)){pendingSwitch=true;transform(character==='blitzwing'?1:formsFor(character).includes(0)?0:3);notice('Landing before switching to '+names[next]+'.');return;}
     ensureVisibleActor(next);if(!ready(next)){notice(names[next]+' is finishing a transformation.');return;}
     takeControl(next);
@@ -1131,7 +1150,7 @@ function start(T, createBlitzwing, createIronhide, createMegatron, createSeeker,
     pose:(id,desired,dt,phase,speed,snap=false,wheels=0)=>{if(isClassic(id)){const rig=classicRigs[id];if(snap)rig.snap(desired);else{if(rig.target!==desired)rig.begin(desired);rig.step(dt,phase,speed,wheels);}}else if(id==='blitzwing'){if(snap){blitzwing.snap(desired);blitzDesired=desired;}else{if(blitzDesired!==desired){blitzwing.begin(desired);blitzDesired=desired;}blitzwing.update(dt,phase,speed);}}else{const end=desired===baseForm(id)?0:1;simpleBlends[id]=snap?end:T.MathUtils.clamp(simpleBlends[id]+Math.sign(end-simpleBlends[id])*dt/transformDuration(id),0,1);if(id==='omega')omegaFlight=snap?0:T.MathUtils.clamp(omegaFlight+Math.sign((desired===2?1:0)-omegaFlight)*dt/1.8,0,1);animateActor(id,phase,speed,wheels);}},
     canFire:()=>!!weapons?.canFire(character)&&!modeMenuOpen&&!hangarOpen&&!missions.isOpen()&&!baseBuilding.active&&!transforming&&!assembly&&!missions.isExhausted(character),
     aim:()=>weapons?.shot(character,weaponTarget())?.direction||(aiming()?aimPoint().sub(weapons?.muzzle(character)||player.position.clone().add(new T.Vector3(0,3,0))).normalize():camera.getWorldDirection(new T.Vector3())),notice,
-    onDestroyed:id=>{const team=teamByMember[id];if(team&&(combinedTeams.has(team.id)||assembly?.team.id===team.id))forceSeparateCombiner(team.id);missions.recall(id);const state=followerStates.find(s=>s.root.userData.actor===id);if(state)state.root.visible=false;if(id===character){const next=selectableTeam(character).find(k=>k!==id&&battle.alive(k)&&onField(k)&&!storedCassettes.has(k));if(next){transforming=false;takeControl(next);const fallen=followerStates.find(s=>s.root.userData.actor===id);if(fallen)fallen.root.visible=false;}else{truckSpeed=0;velocity.set(0,0,0);notice('Squad defeated. M → choose a roster to start a new battle.');}}}
+    onDestroyed:id=>{const team=teamByMember[id];if(team&&(combinedTeams.has(team.id)||assembly?.team.id===team.id))forceSeparateCombiner(team.id);missions.recall(id);const state=followerStates.find(s=>s.root.userData.actor===id);if(state)state.root.visible=false;if(id===character){const next=livingTeam(character).find(k=>k!==id&&onField(k)&&!storedCassettes.has(k));if(next){transforming=false;takeControl(next);const fallen=followerStates.find(s=>s.root.userData.actor===id);if(fallen)fallen.root.visible=false;}else{truckSpeed=0;velocity.set(0,0,0);notice(switchUnavailableMessage(character));}}updateUI();}
   }});scene.userData.battle=battle;
   weapons=createCharacterWeapons(T,{definitions:actorDefinitions,models,partsFor:id=>isCombined(id)?Object.entries(comboRigs[id].anchors).map(([key,mesh])=>({mesh,r:comboRigs[id].rest[key].p,limb:id==='devastator'?({scavenger:'rightArm',bonecrusher:'leftArm',mixmaster:'leftLeg',scrapper:'rightLeg'})[key]:teamById[id].roles[key],shoulderY:11.5})):id==='optimus'?parts:isClassic(id)?classicRigs[id].parts:id==='blitzwing'?blitzwing.parts:(seekerRigs[id]||botRigs[id]||cassetteRigs[id]||constructRigs[id]||(id==='megatron'?megatron:id==='ironhide'?ironhide:null))?.parts||[],getForm:actorForm,ready,rootFor:id=>id===character?player:followerStates.find(s=>s.root.visible&&s.root.userData.actor===id)?.root||battle.actors.get(id)?.root,handFor:(id,side=1)=>side>0?comboRigs[id]?.hand:id==='devastator'?constructRigs.bonecrusher.hand:classicRigs[teamById[id]?.members.find(k=>teamById[id].roles[k]==='leftArm')]?.parts.find(p=>p.tag==='combinerArmor'&&p.poses.c?.p.y<.5)?.mesh,nativeMuzzle:id=>id==='omega'?botRigs.omega.muzzle:null,lodFor:id=>actorLods[id],heldWeaponFor:id=>heldMegatron?.holderId===id?'megatron':null});scene.userData.weapons=weapons;
   chooseCharacter('optimus',true);
