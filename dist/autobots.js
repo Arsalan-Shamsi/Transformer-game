@@ -1,7 +1,11 @@
 import {createIronhide} from './ironhide.js';
 import {createReinforcement,reinforcementIds} from './autobot-reinforcements.js';
+import {refitLegacyRig} from './g1-refit.js';
 
 export function createAutobot(T,id){
+  return refitLegacyRig(T,id,createOriginalAutobot(T,id));
+}
+function createOriginalAutobot(T,id){
   if(reinforcementIds.includes(id))return createReinforcement(T,id);
   if(id==='ratchet')return createRatchet(T);
   if(id!=='wheeljack'&&id!=='bumblebee')throw new Error('Unknown Autobot');
@@ -74,7 +78,7 @@ export function createAutobot(T,id){
 }
 
 function createRatchet(T){
-  const rig=createIronhide(T);rig.group.name='Ratchet';
+  const rig=createIronhide(T,{raw:true});rig.group.name='Ratchet';
   const replacements={'b52d29':'e6e8e5','db4938':'faf9ee','842523':'b4443b','e2b357':'c44b42'},seen=new Set();
   rig.group.traverse(mesh=>{if(!mesh.isMesh||seen.has(mesh.material))return;seen.add(mesh.material);const color=replacements[mesh.material.color.getHexString()];if(color)mesh.material.color.set('#'+color);});
   const red=new T.MeshStandardMaterial({color:'#ca403b',metalness:.25,roughness:.4}),white=new T.MeshStandardMaterial({color:'#f1f1e8',metalness:.2,roughness:.5}),silver=new T.MeshStandardMaterial({color:'#b8c5ca',metalness:.6,roughness:.3});

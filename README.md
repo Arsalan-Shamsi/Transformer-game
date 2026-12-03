@@ -1,3 +1,7 @@
+# G1 model update
+
+The playable game now uses the approved showroom designs: G1 robot silhouettes, distinct car and truck bodies, and different folding sequences for each vehicle family. Optimus and existing tank/jet forms are retained. Weapon grips, rolling wheels, cassettes, combiners and distant-model rendering are connected to the new rigs. See [the G1 model guide](docs/g1-models.md) for details and checks.
+
 # Alternate-mode combat update
 
 This source update adds firing from armed alternate modes on both factions, plus 25% extra maximum health in tank and drill-tank forms. It starts from GitHub commit `c8467736e8c44e1fbf3ac8bcc54301968b9dff70` and includes the ocean, island, longer Titan strides and combiner-casualty update. Updating this repository does not publish or change the live game.

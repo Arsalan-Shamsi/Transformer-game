@@ -20,7 +20,8 @@ export function createClassicCombiner(T,team,rigs){
     }
     if(role==='torso'){
       for(const p of rig.parts){const r=p.poses[0],tag=p.tag;let c;
-        if(['head','face','eyes','mouth','ear','cone','beard'].includes(tag))c=pose([0,4,0],[0,0,0],[.015,.015,.015]);
+        if(p.g1Retired&&Math.max(r.s.x,r.s.y,r.s.z)<.1)c=pose([0,4,0],[0,0,0],[.001,.001,.001]);
+        else if(['head','face','eyes','mouth','ear','cone','beard'].includes(tag))c=pose([0,4,0],[0,0,0],[.015,.015,.015]);
         else if(p.limb)c=pose([Math.sign(r.p.x)*(p.limb.endsWith('Arm')?1.8:1.05),p.limb.endsWith('Arm')?3.6:.65,-.2],[0,0,0],[1.25,.45,1.25]);
         else c={p:new T.Vector3(r.p.x*1.7,(r.p.y-4.5)*1.7+4.2,r.p.z*1.5),q:r.q.clone(),s:r.s.clone().multiplyScalar(1.65)};
         p.poses.c=c;

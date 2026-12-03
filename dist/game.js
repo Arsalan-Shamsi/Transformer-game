@@ -621,9 +621,10 @@ function start(T, createBlitzwing, createIronhide, createMegatron, createSeeker,
     if(comboRigs[id])return comboRigs[id].hand;
     if(cassetteRigs[id]?.hand)return cassetteRigs[id].hand;
     const rig=id==='blitzwing'?blitzwing:seekerRigs[id]||botRigs[id]||(id==='ironhide'?ironhide:null);
+    if(rig?.hand)return rig.hand;
     const entries=id==='optimus'?parts:rig?.parts;if(!entries)return null;
     let best=null,score=Infinity;
-    for(const part of entries){if(part.limb!=='rightArm'||!part.mesh.isMesh||part.mesh.geometry.type!=='BoxGeometry')continue;const p=part.r?.p||part.poses?.[0]?.p||part.r;if(!p)continue;const value=Math.abs(p.y-3)+Math.abs(p.x-1.68)+Math.abs(p.z-.13);if(value<score){score=value;best=part.mesh;}}
+    for(const part of entries){if(part.g1Retired||part.limb!=='rightArm'||!part.mesh.isMesh||part.mesh.geometry.type!=='BoxGeometry')continue;const p=part.r?.p||part.poses?.[0]?.p||part.r;if(!p)continue;const value=Math.abs(p.y-3)+Math.abs(p.x-1.68)+Math.abs(p.z-.13);if(value<score){score=value;best=part.mesh;}}
     return best;
   }
   function nearestGunHolder(){

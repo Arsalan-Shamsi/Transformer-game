@@ -34,8 +34,8 @@ export function createCharacterWeapons(T,{definitions,models,partsFor,getForm,re
       if(alternate.canFire(id)&&!alternate.held(id))continue;
       const robot=getForm(id)===0||!!e.def.members&&getForm(id)===3,beast=getForm(id)===5||['ravage','laserbeak','buzzsaw'].includes(id)&&getForm(id)!==3;
       if(!ready(id)||!robot&&!beast)continue;e.group.visible=true;const parts=partsFor(id)||[],armed=e.aimUntil>time,recoil=e.until>time?Math.sin(Math.min(1,(.22-(e.until-time))/.22)*Math.PI):0;
-      const native=parts.map(p=>({p,at:p.poses?.[0]?.p||p.r?.p||p.r||p.mesh.position}));
-      const armY=native.filter(x=>x.p.limb?.endsWith('Arm')).map(x=>x.at.y),shoulderY=native.find(x=>x.p.shoulderY)?.p.shoulderY||(armY.length?Math.max(...armY)-.25:4.5);
+      const native=parts.filter(p=>!p.g1Retired).map(p=>({p,at:p.poses?.[0]?.p||p.r?.p||p.r||p.mesh.position}));
+      const joints=models[id].userData.g1Joints,armY=native.filter(x=>x.p.limb?.endsWith('Arm')).map(x=>x.at.y),shoulderY=joints?.shoulder??(native.find(x=>x.p.shoulderY)?.p.shoulderY||(armY.length?Math.max(...armY)-.25:4.5));
       const aimYaw=armed&&e.target?Math.atan2(Math.sin(Math.atan2(e.target.x-root.position.x,e.target.z-root.position.z)-root.rotation.y),Math.cos(Math.atan2(e.target.x-root.position.x,e.target.z-root.position.z)-root.rotation.y)):Math.sin(time*.45+id.length)*.04;
       const aimPitch=armed&&e.target?-Math.atan2(e.target.y-root.position.y-shoulderY*models[id].scale.y,Math.hypot(e.target.x-root.position.x,e.target.z-root.position.z)):0;
       if(robot)for(const {p,at}of native){if(!p.mesh||p.mesh.parent!==models[id]||e.profile.kind==='native'&&p.mesh.name.toLowerCase().includes('cannon'))continue;const limb=p.limb;save(p.mesh);
@@ -44,9 +44,9 @@ export function createCharacterWeapons(T,{definitions,models,partsFor,getForm,re
           if(armed&&gunArm){rotate(p.mesh,pivot,axisY,Math.max(-1.15,Math.min(1.15,aimYaw)));rotate(p.mesh,pivot,axisX,-Math.PI*.46+aimPitch+recoil*.12);}
           if(at.y<shoulderY-.8){rotate(p.mesh,new T.Vector3(at.x,shoulderY-1.05,0),axisX,armed&&gunArm?-.2-recoil*.14:-.12-Math.abs(Math.sin(phase))*.12*Math.min(1,moving/6));}
           if(at.y<shoulderY-1.6)rotate(p.mesh,new T.Vector3(at.x,at.y+.2,0),axisY,Math.sin(time*1.2)*.04+recoil*.08);
-        }else if(limb?.endsWith('Leg')){const side=limb.startsWith('left')?-1:1;rotate(p.mesh,new T.Vector3(at.x,2.85,0),axisY,Math.sin(phase+(side<0?0:Math.PI))*.08*Math.min(1,moving/6));const flex=Math.max(0,Math.sin(phase+(side<0?0:Math.PI)))*.35*Math.min(1,moving/6);if(at.y<1.65)rotate(p.mesh,new T.Vector3(at.x,1.7,0),axisX,flex);if(at.y<.55)rotate(p.mesh,new T.Vector3(at.x,.45,0),axisX,-flex*.45);}
-        else if(at.y>5.25)rotate(p.mesh,new T.Vector3(0,5.25,0),axisY,Math.max(-.65,Math.min(.65,aimYaw)));
-        else if(at.y>3&&at.y<5.25)rotate(p.mesh,new T.Vector3(0,3.2,0),axisY,armed?Math.max(-.2,Math.min(.2,aimYaw*.2)):Math.sin(phase)*.025*Math.min(1,moving/6));
+        }else if(limb?.endsWith('Leg')){const side=limb.startsWith('left')?-1:1,knee=joints?.knee??1.7,ankle=joints?.ankle??.45;rotate(p.mesh,new T.Vector3(at.x,joints?.hip??2.85,0),axisY,Math.sin(phase+(side<0?0:Math.PI))*.08*Math.min(1,moving/6));const flex=Math.max(0,Math.sin(phase+(side<0?0:Math.PI)))*.35*Math.min(1,moving/6);if(at.y<knee-.05)rotate(p.mesh,new T.Vector3(at.x,knee,0),axisX,flex);if(at.y<ankle+.1)rotate(p.mesh,new T.Vector3(at.x,ankle,0),axisX,-flex*.45);}
+        else if(at.y>(joints?.neck??5.25))rotate(p.mesh,new T.Vector3(0,joints?.neck??5.25,0),axisY,Math.max(-.65,Math.min(.65,aimYaw)));
+        else if(at.y>(joints?joints.waist-.2:3)&&at.y<(joints?.neck??5.25))rotate(p.mesh,new T.Vector3(0,joints?.waist??3.2,0),axisY,armed?Math.max(-.2,Math.min(.2,aimYaw*.2)):Math.sin(phase)*.025*Math.min(1,moving/6));
       }
       if(id==='omega'){const claw=parts.find(p=>p.mesh.name==='Omega Supreme claw')?.mesh;for(const finger of claw?.children.filter(o=>o.isGroup)||[]){save(finger);finger.rotateX(armed?.15:Math.sin(time*1.2)*.035);}}
       const side=e.profile.kind==='left'?-1:1,hand=e.def.members?null:native.filter(x=>x.p.limb===(side<0?'leftArm':'rightArm')).sort((a,b)=>a.at.y-b.at.y)[0]?.p.mesh;

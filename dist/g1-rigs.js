@@ -1,4 +1,5 @@
 import {isFlightKind,isBeastKind} from './g1-catalog.js';
+import {refitClassicRig} from './g1-refit.js';
 
 // Panel rigs share joint conventions, while each alternate body is built for its
 // actual vehicle or creature family. No separate replacement model is swapped in.
@@ -221,5 +222,5 @@ export function createClassicRig(T,def){
   }
   snap();
   if(def.titan){const bounds=new T.Box3().setFromObject(group);group.userData.focus=bounds.getCenter(new T.Vector3());group.userData.height=bounds.max.y-bounds.min.y;group.userData.groundRadius=Math.max(Math.abs(bounds.min.x),Math.abs(bounds.max.x),Math.abs(bounds.min.z),Math.abs(bounds.max.z));}
-  return{group,parts,hand,def,capture,poseFrom,setPose,snap,begin,step,scaleFor,setDoor(amount){doorAmount=T.MathUtils.clamp(amount,0,1);},get current(){return current;},get target(){return target;},get transitioning(){return transitioning;}};
+  return refitClassicRig(T,{group,parts,hand,def,capture,poseFrom,setPose,snap,begin,step,scaleFor,setDoor(amount){doorAmount=T.MathUtils.clamp(amount,0,1);},get current(){return current;},get target(){return target;},get transitioning(){return transitioning;}});
 }

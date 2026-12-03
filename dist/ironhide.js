@@ -1,5 +1,6 @@
 // Ironhide's red van body folds from the same chest, arms, and leg panels.
-export function createIronhide(T) {
+import {refitLegacyRig} from './g1-refit.js';
+export function createIronhide(T,{raw=false}={}) {
   const group=new T.Group();group.name='Ironhide';const parts=[],P=Math.PI/2;
   const palette={red:'#b52d29',bright:'#db4938',darkRed:'#842523',black:'#242a30',silver:'#bdc6c9',glass:'#598fa0',shine:'#a0d4de',yellow:'#e2b357',light:'#fff0bf',tail:'#f25739',eye:'#9cf5ff'};
   const mats=Object.fromEntries(Object.entries(palette).map(([k,color])=>[k,new T.MeshStandardMaterial({color,metalness:k==='silver'?.6:.3,roughness:k==='glass'?.18:.43,...(k==='eye'?{emissive:'#54cfff',emissiveIntensity:1.4}:{})})]));
@@ -64,5 +65,5 @@ export function createIronhide(T) {
       if(p.wheel&&blend>.99){q.setFromAxisAngle(axis,wheelAngle);p.mesh.quaternion.multiply(q);}
     }
   }
-  update(0,0,0,0);return{group,parts,update};
+  update(0,0,0,0);const rig={group,parts,update};return raw?rig:refitLegacyRig(T,'ironhide',rig);
 }

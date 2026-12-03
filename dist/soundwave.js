@@ -1,4 +1,5 @@
 // Mass-shifting cassette forms share their robot/animal components.
+import {refitDedicatedHead} from './g1-dedicated-heads.js';
 export function createCassetteCharacter(T,id){
   const sound=id==='soundwave',bird=id==='laserbeak',cat=id==='ravage';
   const names={soundwave:'Soundwave',ravage:'Ravage',laserbeak:'Laserbeak',rumble:'Rumble',frenzy:'Frenzy'};
@@ -90,5 +91,5 @@ export function createCassetteCharacter(T,id){
     if(door)door.rotation.y-=doorOpen*1.35*(1-blend);
   }
   function setDoor(amount){doorOpen=T.MathUtils.clamp(amount,0,1);}
-  update(0,0,0);return{group,parts,update,hand,baseScale,smallScale,setDoor};
+  update(0,0,0);return refitDedicatedHead(T,id,{group,parts,update,hand,baseScale,smallScale,setDoor});
 }

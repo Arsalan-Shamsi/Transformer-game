@@ -1,0 +1,19 @@
+import assert from 'node:assert/strict';
+import * as T from '../dist/vendor/three.module.min.js';
+import {frames,key,getScene,getElement as el} from './startup.mjs';
+const scene=getScene(),models=scene.userData.transformerModels,m=scene.userData.missions,w=scene.userData.weapons,player=scene.getObjectByName('Player');
+const click=id=>el(id).events.get('click')(),tap=code=>{key(code);key(code,false);};
+const until=(predicate,n=320)=>{for(let i=0;i<n&&!predicate();i++)frames(1);assert.ok(predicate(),'game completes the transformation');};
+function select(id){click('pick-'+id);frames(2);assert.equal(m.adapter.current(),id);for(const a of scene.userData.battle.actors.values())a.root.visible=false;}
+tap('KeyM');click('experience-battle');click('start-all');frames(2);
+for(const id of ['ironhide','ratchet','wheeljack','bumblebee','jazz','sideswipe','mirage','bluestreak','sunstreaker','brawn'])assert.ok(models[id].userData.g1Design&&models[id].userData.hand);
+for(const id of ['soundwave','rumble','frenzy','scrapper','hook','bonecrusher','longhaul','scavenger','mixmaster'])assert.ok(models[id].userData.g1Head);
+select('prowl');assert.equal(models.prowl.userData.g1Design.vehicle,'datsun');click('vehicle-tab');until(()=>m.adapter.form('prowl')===1&&m.adapter.ready('prowl'));const start=player.position.clone();key('KeyW');frames(35);key('KeyW',false);assert.ok(player.position.distanceTo(start)>3,'rebuilt car drives');assert.ok(w.canFire('prowl'),'car weapons remain available');tap('KeyX');frames(2);assert.ok(w.alternate.entries.get('prowl').modes.get(1).mounts.some(m=>m.flash.visible));click('robot-tab');until(()=>m.adapter.form('prowl')===0&&m.adapter.ready('prowl'));
+key('ShiftLeft');el('world').events.get('pointermove')({clientX:900,clientY:260,pointerId:1});frames(2);assert.ok(w.entries.get('prowl').group.userData.aiming);assert.ok(w.entries.get('prowl').fingerHands.every(h=>h.group.visible));key('ShiftLeft',false);
+select('bumblebee');assert.ok(models.bumblebee.userData.g1Joints.shoulder<4.3,'mini-bot joints follow the shortened body');click('vehicle-tab');until(()=>m.adapter.form('bumblebee')===1&&m.adapter.ready('bumblebee'));assert.ok(models.bumblebee.getObjectByName('Bumblebee · wheel'));
+click('choose-blitzwing');frames(2);select('motormaster');assert.equal(models.motormaster.userData.g1Design.vehicle,'semi');click('vehicle-tab');until(()=>m.adapter.form('motormaster')===1&&m.adapter.ready('motormaster'));assert.ok(new T.Box3().setFromObject(models.motormaster).getSize(new T.Vector3()).z>10,'game displays the actual trailer body');
+select('sixshot');click('second-vehicle-tab');until(()=>m.adapter.form('sixshot')===6&&m.adapter.ready('sixshot'));assert.equal(models.sixshot.userData.g1Design.vehicle,'armored-wedge');assert.ok(w.canFire('sixshot'));
+click('pick-menasor');frames(315);assert.equal(m.adapter.current(),'menasor');for(const id of ['motormaster','dragstrip','deadend','breakdown','wildrider'])assert.equal(models[id].parent.parent,models.menasor,'combiner uses the upgraded component');assert.ok(w.entries.get('menasor').mounts[0].gun);tap('KeyD');frames(240);assert.equal(m.adapter.current(),'motormaster');
+click('choose-optimus');frames(2);select('blaster');const panel=models.blaster.children.find(o=>o.name==='Blaster · chestGlass'),closed=panel.position.clone();tap('KeyR');frames(15);assert.ok(panel.position.distanceTo(closed)>.01,'new chest opens during actual cassette ejection');frames(170);assert.equal(models.eject.userData.stored,false);
+click('pick-optimus');frames(2);assert.equal(m.adapter.current(),'optimus');assert.equal(player.userData.actor,'optimus');
+console.log('PASS: game uses approved models, road transformation/driving/fire, robot aim/fingers, mini-bot joints, truck trailer body, Sixshot car, rebuilt Menasor combine/separate and new Blaster chest ejection.');

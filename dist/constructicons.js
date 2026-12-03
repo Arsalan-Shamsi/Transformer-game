@@ -1,5 +1,6 @@
 // Every panel has three poses: robot, construction vehicle, and combiner part.
 // Devastator reuses these six rigs; no duplicate giant is swapped into the scene.
+import {refitDedicatedHead} from './g1-dedicated-heads.js';
 export const constructiconIds=['scrapper','hook','bonecrusher','longhaul','scavenger','mixmaster'];
 const labels={scrapper:'Scrapper',hook:'Hook',bonecrusher:'Bonecrusher',longhaul:'Long Haul',scavenger:'Scavenger',mixmaster:'Mixmaster'};
 export function createConstructicon(T,id){
@@ -136,7 +137,7 @@ export function createConstructicon(T,id){
   const capture=()=>parts.map(p=>({p:p.mesh.position.clone(),q:p.mesh.quaternion.clone(),s:p.mesh.scale.clone()}));
   function poseFrom(snapshot,mode,amount){for(const [i,p]of parts.entries())apply(p,snapshot[i],p[mode],amount);}
   function setPose(mode){for(const p of parts)apply(p,p[mode],p[mode],1);}
-  update(0);return{group,parts,update,capture,poseFrom,setPose,hand:group.userData.hand};
+  update(0);return refitDedicatedHead(T,id,{group,parts,update,capture,poseFrom,setPose,hand:group.userData.hand});
 }
 
 export function createDevastator(T,rigs){
