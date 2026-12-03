@@ -43,7 +43,10 @@ export function createRoadConvoy(T,layout){
     if(!state.roadPath||state.roadTimer>.45&&state.roadGoal.distanceTo(goal)>10){state.roadPath=path(state.root.position,goal);state.roadIndex=0;state.roadTimer=0;state.roadGoal=goal.clone();}
     const route=state.roadPath;if(!route.length)return goal;
     while(state.roadIndex<route.length-1&&state.root.position.clone().setY(0).distanceTo(route[state.roadIndex])<7.5)state.roadIndex++;
-    const waypoint=route[state.roadIndex];if(state.roadIndex===route.length-1&&waypoint.distanceTo(goal)>8){state.roadPath=null;return waypoint;}
+    const waypoint=route[state.roadIndex];
+    // Once the road ends, complete the final off-road leg. Rebuilding the same
+    // road path here stranded actors whose resource was more than 90 m away.
+    if(state.roadIndex===route.length-1&&Math.hypot(state.root.position.x-waypoint.x,state.root.position.z-waypoint.z)<8)return goal;
     return waypoint;
   }
   return{nodes,edges,nearest,path,record,reset,target,guide,get trace(){return trace;}};

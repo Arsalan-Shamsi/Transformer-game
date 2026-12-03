@@ -1,7 +1,7 @@
 // A pickup has exactly one owner. No squad member can spend another member's supply.
 export function createEnergonInventory({vitals,resources,adapter,bagFor,onDrink=()=>{}}){
   const radius=3.2,refining=new Map(),completed=new Map(),shares=new Map(),lastShare=new Map();let pickupTimer=0;
-  function nearbyActors(){return adapter.actors().map(a=>({...a,root:adapter.rootFor(a.id)})).filter(a=>a.root);}
+  function nearbyActors(){return[...new Map([...adapter.actors(),...(adapter.extraPickupActors?.()||[])].map(a=>[a.id,a])).values()].map(a=>({...a,root:a.root||adapter.rootFor(a.id)})).filter(a=>a.root&&a.root.visible!==false&&vitals.get(a.id)?.health>0);}
   function collectNearby(){
     const actors=nearbyActors();
     for(const node of resources.nodes){
@@ -23,7 +23,7 @@ export function createEnergonInventory({vitals,resources,adapter,bagFor,onDrink=
     pickupTimer+=dt;if(pickupTimer>=.1){pickupTimer=0;collectNearby();}
     const omega=adapter.rootFor('omega');resources.updateRefinery(omega,!!omega&&adapter.ready('omega')&&adapter.form('omega')===1);
     for(const [id,task]of refining){if(!canRefine(id)){bagFor(id).pieces++;refining.delete(id);continue;}task.remaining-=dt;if(task.remaining<=0){resources.emitCube(omega,id);completed.set(id,(completed.get(id)||0)+1);refining.delete(id);}}
-    for(const a of adapter.actors()){
+    for(const a of nearbyActors()){
       if(a.id===adapter.current())continue;
       const v=vitals.get(a.id);if(!v)continue;
       if(v.energy/v.maxEnergy<=.35)drink(a.id);

@@ -32,6 +32,6 @@ click('choose-optimus');frames(1);assert(optimus.children.some(o=>o.name==='Opti
 // Visible fleeing and autonomous battle states run without corrupting transforms.
 const person=scene.userData.expandedWorld?.life?.people?.[0];
 frames(30);
-assert([...battle.actors.values()].some(a=>['planning','roaming','raiding','returning'].includes(a.state)));
+assert([...battle.actors.values()].some(a=>['patrolling','gathering-metal','gathering-energon','delivering','resupplying','raiding'].includes(a.state)));
 key('KeyM');key('KeyM',false);click('experience-free');click('start-all');frames(1);assert(!battle.enabled);assert(!battle.root.visible);assert.equal(getElement('jet-tab').hidden,true,'Optimus never inherits an aircraft mode');assert(Math.abs(optimus.position.y)<5,'Optimus stays grounded after switching modes');
 console.log('PASS: Season 1 + Omega roster, ground spawns, patrol contact/return, persistent casualties, faction handoff, battle restart and free-roam isolation.');

@@ -1,3 +1,9 @@
+# Enemy island patrols
+
+Enemies now patrol both landmasses, drive across the sea bridge, and collect real metal and Energon into their own inventories. They deliver metal to field depots and can bring Energon to exhausted teammates. The old stationary planning state is removed; attacks retain their rare schedule. This applies to either opposing faction and all three roster presets.
+
+Use the source launch commands below to play, then choose **Battle Mode** and a cast. For a standalone copy, run `node scripts/package-review.mjs` and open the generated `release/Transformers-Island-Patrols.html` in a browser with WebGL enabled. That generated file needs no server. See [the enemy operations guide](docs/enemy-operations.md) for behavior, routes, checks and limits.
+
 # G1 model update
 
 The playable game now uses the approved showroom designs: G1 robot silhouettes, distinct car and truck bodies, and different folding sequences for each vehicle family. Optimus and existing tank/jet forms are retained. Weapon grips, rolling wheels, cassettes, combiners and distant-model rendering are connected to the new rigs. See [the G1 model guide](docs/g1-models.md) for details and checks.
@@ -135,7 +141,7 @@ Profiles influence convoy gaps, driving pace, reactions and idle patrol size. Fr
 
 ### Battle mode and original Season 1 cast
 - On the opening roster screen, choose **Battle Mode** or **Free Roam**, then pick the cast. **G1 Season 1 + Omega Supreme** uses the original 1984 cartoon's Season 1 characters, including the full Constructicons/Reflector and Dinobots, with Omega as the requested refinery exception. The broader two presets remain available.
-- Both sides deploy in battle. Opponents alternate between roaming, raiding, returning and planning around field headquarters. Teammates defend against nearby hostiles; Decepticon raids threaten civilians, who run away. Casualties have no graphic effects.
+- Both sides deploy in battle. Opponents patrol the mainland and island, gather resources and deliver supplies. Rare raids can interrupt local patrols. Teammates defend against nearby hostiles; Decepticon raids threaten civilians, who run away. Casualties have no graphic effects.
 - Drag to aim using the central crosshair. **X** or the **FIRE** button fires a blaster. Omega retains **F** for his cannon, and Soundwave's cassette keys remain unchanged. Friendly fire is ignored. Decepticon players can shoot opposing Autobots and civilians. Walls, buildings and terrain obstruct shots.
 - Health damage and destroyed major characters persist in the current battle, including faction switching. A defeated controlled unit hands off to a surviving teammate. Choose a cast again from **M** to start a fresh battle. Free roam keeps combat disabled.
 - Resources, personal Energon inventories, production and energy depletion stay active. Autobot patrols that see a nearby Decepticon report the region and return to the commander's current position.
@@ -144,7 +150,7 @@ Profiles influence convoy gaps, driving pace, reactions and idle patrol size. Fr
 
 
 ### Rare encounters and visible weapons
-- Unprovoked world skirmishes use a single global 3–7 minute timer (up to 3 raiders), and civilian city raids have a separate 15–30 minute timer (up to 2 raiders), plus travel time. Quiet roaming does not acquire combat targets. Most opposition begins planning, and autonomous units can still retaliate when shot. Civilian panic responds to actual threats rather than every nearby Decepticon.
+- Unprovoked world skirmishes use a single global 3–7 minute timer (up to 3 raiders), and civilian city raids have a separate 15–30 minute timer (up to 2 raiders), plus travel time. Quiet patrols do not acquire combat targets. Opposition begins active patrol or supply work, and autonomous units can still retaliate when shot. Civilian panic responds to actual threats rather than every nearby Decepticon.
 - All 193 character definitions have equipped G1-inspired weapon props, hidden during alternate forms/transformations. Season 1 silhouettes include Optimus's long dark rifle, Megatron's large arm cannon, Shockwave's left-arm laser, Seeker twin arm weapons, Hound's compact pistol, and Dinobot red blasters. Omega retains his existing cannon. Nonhumanoid cassettes use mounted weapons. These are procedural game interpretations, not scans or exact production-model replicas.
 - Added shoulder aiming, elbow bend, wrist recovery, knee/ankle flex, neck tracking and waist twist on top of existing hip/limb walking. Reversible additive posing leaves transformation poses intact. Shots trigger muzzle flashes and kickback, with arm recoil and recovery; firing actors retain animated detail instead of flattened distant LOD.
 - References consulted: original/anniversary Hasbro instruction scan at https://www.transformertoys.co.uk/images/instruction-scans/hasbro/Transformers_20th_Anniversary_Optimus_Prime.pdf and Hound reference at https://transformers-universe.com/en/reviews/original-series/generation-1/hound . Other weapon names/silhouettes are game interpretations of G1 equipment.

@@ -1107,6 +1107,7 @@ function start(T, createBlitzwing, createIronhide, createMegatron, createSeeker,
     toggleControlledOmega:()=>transform(form===1?0:1),
     roster:()=>selectableTeam(character).filter(id=>onField(id)&&!storedCassettes.has(id)),
     actors:()=>[{id:character,moving:velocity.length()>.2||Math.abs(truckSpeed)>.2},...followerStates.filter(s=>s.root.visible&&s.root.userData.actor&&!storedCassettes.has(s.root.userData.actor)).map(s=>({id:s.root.userData.actor,moving:s.velocity.length()>.2}))],
+    extraPickupActors:()=>battle?.enabled?[...battle.actors.values()].filter(a=>a.root.visible&&battle.alive(a.id)).map(a=>({id:a.id,root:a.root})):[],
     canAssign:id=>onField(id)&&id!==character&&modeAllows(id)&&!combinedMember(id)&&!storedCassettes.has(id)&&!ejectingCassettes.has(id)&&ready(id)&&!transforming&&!assembly&&!(heldMegatron&&(id==='megatron'||id===heldMegatron.holderId)),
     clearRoute:id=>{const state=followerStates.find(s=>s.root.visible&&s.root.userData.actor===id)||battle?.actors.get(id);if(state){state.missionPath=null;state.roadPath=null;state.basePath=null;state.velocity.set(0,0,0);}},
     ensureMedic:depot=>{const temporary=!onField('ratchet');if(temporary){ensureVisibleActor('ratchet');models.ratchet.parent.position.copy(depot);}return temporary;},
@@ -1131,6 +1132,7 @@ function start(T, createBlitzwing, createIronhide, createMegatron, createSeeker,
   }});scene.userData.baseBuilding=baseBuilding;
   expandedWorld.setBaseSupport((...args)=>baseBuilding.surfaceAt(...args));
   battle=createBattleMode(T,{scene,layout,world:expandedWorld,definitions:actorDefinitions,models,document,adapter:{
+    resources:missions.resources,inventoryFor:id=>missions.bagFor(id),drinkEnergon:id=>missions.inventory.drink(id),
     profile:id=>minds.profile(id),busy:id=>missions.isAssigned(id)||!!combinedMember(id)||storedCassettes.has(id)||ejectingCassettes.has(id),
     groundWaypoint:(state,waypoint,goal)=>{minds.prepare(state,elapsed);const stair=minds.stairs(state,waypoint,goal.y);return stair||baseBuilding.hasStructures&&baseBuilding.navigation.guide(state,waypoint)||waypoint;},
     componentBounds:id=>combinedTeams.has(id)?teamById[id].members.filter(member=>missions.vitals.get(member).health>0).map(member=>{models[member].updateWorldMatrix(true,true);return{id:member,box:new T.Box3().setFromObject(models[member])};}):null,
