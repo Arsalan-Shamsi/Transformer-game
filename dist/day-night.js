@@ -29,7 +29,7 @@ export function createDayNightCycle(T,{scene,sky,sun,hemi,renderer,cloudMaterial
     stars.position.copy(camera.position);stars.material.opacity=night*.86;stars.visible=night>.03;
     if(cloudMaterial)cloudMaterial.color.set('#fffdf1').lerp(new T.Color('#657690'),night*.75);
     renderer.toneMappingExposure=1.12+daylight*.13;
-    const shadowSpan=titanHeight?titanHeight*1.1:region==='EASTGATE CITY'?75:region==='NORTHWOOD FOREST'?48:24;
+    const shadowSpan=titanHeight?titanHeight*1.1:region==='EASTGATE CITY'||region==='EASTGATE SHOPPING DISTRICT'?75:region==='NORTHWOOD FOREST'?48:24;
     if(sun.shadow.camera.right!==shadowSpan||sun.shadow.camera.far<reach*2){Object.assign(sun.shadow.camera,{left:-shadowSpan,right:shadowSpan,top:shadowSpan,bottom:-shadowSpan,far:Math.max(700,reach*2.5)});sun.shadow.camera.updateProjectionMatrix();}
     return{hours,night,daylight,label:night>.95?'NIGHT':golden>.3?(hours<12?'SUNRISE':'SUNSET'):'DAYLIGHT',time:String(Math.floor(hours)).padStart(2,'0')+':'+String(Math.floor(hours%1*60)).padStart(2,'0')};
   }

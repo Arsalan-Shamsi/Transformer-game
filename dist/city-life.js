@@ -1,6 +1,7 @@
 // Civilian routes use the street grid and crossings; they never target characters.
-export function createCityLife(T,{root,layout,random,signals,headlights,tailLights,canvasTexture,neighborhoodRoot}){
+export function createCityLife(T,{root,layout,random,signals,headlights,tailLights,canvasTexture,neighborhoodRoot,shopping}){
   const {xs,zs}=layout.city,cars=[],people=[],junctions=xs.flatMap(x=>zs.map(z=>({x,z}))),axisX=new T.Vector3(1,0,0);
+  if(shopping)junctions.push(...shopping.junctions);
   const dark=new T.MeshStandardMaterial({color:'#202b32',roughness:.82}),glass=new T.MeshStandardMaterial({color:'#4e7180',metalness:.35,roughness:.24}),silver=new T.MeshStandardMaterial({color:'#bfc8cb',metalness:.6,roughness:.3});
   const carMaterials=['#b7453a','#e5dbb8','#386e9c','#6b8b74','#d9aa45','#d8e2df','#454c66','#a16f93'].map(color=>new T.MeshStandardMaterial({color,metalness:.3,roughness:.43}));
   const skin=['#e4b98e','#b77d59','#805840','#f0cfac'].map(color=>new T.MeshStandardMaterial({color,roughness:.95}));
@@ -23,7 +24,7 @@ export function createCityLife(T,{root,layout,random,signals,headlights,tailLigh
     const nodes=[[xs[a],zs[c]],[xs[b],zs[c]],[xs[b],zs[d]],[xs[a],zs[d]]];if(i%2)nodes.reverse();
     const curve=curveFor(nodes);trafficRoutes.push({curve,length:curve.getLength()});
   }
-  function trafficCar(i){
+  function trafficCar(i,assignedRoute=null,parent=root){
     const bus=i%15===0,van=!bus&&i%9===0,model=new T.Group();model.name=bus?'CityLink bus':'Civilian car '+(i+1);model.userData.civilian=true;
     const mat=carMaterials[i%carMaterials.length],length=bus?8.4:van?5.5:4.3,width=bus?2.7:1.95;
     box(model,[width,bus?1.8:.64,length],mat,[0,bus?1.55:.77,0]);
@@ -35,9 +36,22 @@ export function createCityLife(T,{root,layout,random,signals,headlights,tailLigh
     for(const s of [-1,1]){box(model,[.3,.16,.08],headlights,[s*width*.32,.91,length/2+.04]);box(model,[.26,.17,.08],tailLights,[s*width*.34,.91,-length/2-.04]);}
     box(model,[.48,.13,.035],silver,[0,.64,-length/2-.055]);
     if(bus){for(const s of [-1,1])for(let j=0;j<7;j++)box(model,[.025,.78,.09],mat,[s*width*.43,2.6,-3.1+j*1.02]);if(canvasTexture){const material=new T.MeshBasicMaterial({map:canvasTexture('CITYLINK  07','#e4b74d','#1c3a48',512,96)});const sign=new T.Mesh(new T.PlaneGeometry(2.3,.42),material);sign.position.set(0,2.78,length/2+.03);model.add(sign);}}
-    root.add(model);const route=trafficRoutes[i<48?i%6:6+i%18];const car={model,wheels,route,u:(i*.179)%1,speed:0,cruise:bus?8.3:9+random()*5,length,distance:0};cars.push(car);return car;
+    parent.add(model);const route=assignedRoute||trafficRoutes[i<48?i%6:6+i%18];const car={model,wheels,route,u:(i*.179)%1,speed:0,cruise:bus?8.3:9+random()*5,length,distance:0,role:route.shopping?'shopping':null};cars.push(car);return car;
   }
   for(let i=0;i<96;i++)trafficCar(i);
+  const shoppingTraffic=[];
+  if(shopping){
+    const s=shopping.spec;
+    for(const [i,nodes]of [
+      [[s.west,-570],[s.east,-570],[s.east,s.north],[s.west,s.north]],
+      [[s.west,s.south],[s.east,s.south],[s.east,s.aisle],[s.west,s.aisle]],
+      [[s.west,s.aisle],[s.east,s.aisle],[s.east,s.north],[s.west,s.north]]
+    ].entries())for(const reverse of [false,true]){
+      const curve=curveFor(reverse?[...nodes].reverse():nodes),route={curve,length:curve.getLength(),shopping:true};
+      shoppingTraffic.push(route);trafficRoutes.push(route);
+    }
+    for(let i=0;i<s.trafficCount;i++){const car=trafficCar(96+i,shoppingTraffic[i%shoppingTraffic.length],shopping.root);car.model.name='Shopping district '+(car.length>8?'CityLink bus':'civilian car')+' '+(i+1);}
+  }
 
   const pedestrianRoutes=[];
   for(let i=0;i<xs.length-1;i++)for(let j=0;j<zs.length-1;j++)pedestrianRoutes.push({points:[[xs[i]+17,zs[j]+17],[xs[i+1]-17,zs[j]+17],[xs[i+1]-17,zs[j+1]-17],[xs[i]+17,zs[j+1]-17]],crossing:false});
@@ -65,6 +79,10 @@ export function createCityLife(T,{root,layout,random,signals,headlights,tailLigh
     for(let i=0;i<n.pedestrianCount;i++){const p=pedestrian(200+i,neighborhoodRoutes[i%2],neighborhoodRoot,'resident');p.model.name='Willowbrook resident '+(i+1);}
     const {x,z}=n.resident,route={points:[[x,z],[x+.5,z],[x+.5,z+.5],[x,z+.5]],crossing:false,neighborhood:true};
     const vendor=pedestrian(200+n.pedestrianCount,route,neighborhoodRoot,'workshop');vendor.model.name=n.resident.name+' · weapon workshop';vendor.model.position.set(x,.22,z);vendor.home=new T.Vector3(x,.22,z);vendor.essential=true;vendor.segment=0;vendor.t=0;
+  }
+  const shoppingWalks=shopping?.pedestrianRoutes||[];
+  if(shopping)for(let i=0;i<shopping.spec.pedestrianCount;i++){
+    const person=pedestrian(225+i,shoppingWalks[i%shoppingWalks.length],shopping.root,'shopper');person.model.name='Shopping district shopper '+(i+1);
   }
 
   function signalState(elapsed){const phase=elapsed%76;return{phase,ew:phase<32?'green':phase<35?'amber':'red',ns:phase>=38&&phase<70?'green':phase>=70&&phase<73?'amber':'red'};}
@@ -103,5 +121,5 @@ export function createCityLife(T,{root,layout,random,signals,headlights,tailLigh
     }
     return state;
   }
-  return{cars,people,routes:trafficRoutes,pedestrianRoutes,neighborhoodRoutes,signalState,update};
+  return{cars,people,routes:trafficRoutes,pedestrianRoutes,neighborhoodRoutes,shoppingWalks,shoppingTraffic,signalState,update};
 }

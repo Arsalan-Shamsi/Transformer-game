@@ -1,3 +1,9 @@
+# Eastgate shopping district
+
+Drive north from Eastgate City along either outer avenue to a new mainland shopping district. Three malls and three grocery stores have signed storefronts, parking lots, promenades, 48 walking shoppers and 16 additional civilian vehicles. The connected district is larger than Willowbrook and smaller than Eastgate City, with solid buildings, rooftop landing surfaces and night lighting. See [the shopping district guide](docs/shopping-district.md) for directions and checks.
+
+In Codespaces, run `python3 -m http.server 8000 --bind 0.0.0.0 --directory dist` from the repository root, then open forwarded port **8000** in your browser. If you already have the game open, stop the previous server with **Ctrl+C**, run `git pull --ff-only`, restart the server, then refresh the game tab.
+
 # Willowbrook neighborhood and weapon upgrades
 
 Eastgate City now connects to Willowbrook Avenue, with small and large houses, sidewalks, walking residents and a large white mansion at the end. Visit Dr. Vale outside the mansion and press E to exchange player-earned enemy defeat tokens for upgrades to the current Transformer's weapon. HIT/MISS messages use actual shot results near the top center of the screen.

@@ -1,5 +1,6 @@
 import {createOceanLayout,EXPANDED_BOUNDS} from './ocean-layout.js';
 import {NEIGHBORHOOD} from './neighborhood-layout.js';
+import {SHOPPING_DISTRICT,shoppingRoutes} from './shopping-layout.js';
 export const WORLD_BOUNDS=EXPANDED_BOUNDS;
 export const CITY={xs:[940,1130,1320,1510,1700,1890,2080],zs:[-570,-380,-190,0,190,380,570],roadWidth:24,minX:850,maxX:2200,minZ:-700,maxZ:700};
 export const TUNNELS=[{id:'east',name:'Eastgate Tunnel',start:420,end:740,width:96,ceiling:74},{id:'west',name:'Northwood Tunnel',start:-740,end:-420,width:96,ceiling:74}];
@@ -26,6 +27,7 @@ export function createWorldLayout(T){
     {id:'redwood-trail',name:'Titanwood Forest Trail',width:16,paved:false,points:[[9600,-400],[9400,-800],[9900,-1350],[10600,-1650],[11400,-1100],[11900,-450],[11500,-550]]},
     {id:NEIGHBORHOOD.routeId,name:NEIGHBORHOOD.street,width:NEIGHBORHOOD.roadWidth,paved:true,points:[[1510,570],[1510,700],[1510,900],[1510,1110]]}
   );
+  routes.push(...shoppingRoutes());
   for(const route of routes){route.curve=makeCurve(route.points);route.length=route.curve.getLength();route.samples=route.curve.getSpacedPoints(Math.ceil(route.length/7));}
   const segments=[];
   for(const route of routes)for(let i=1;i<route.samples.length;i++)segments.push({a:route.samples[i-1],b:route.samples[i],width:route.width,route:route.id});
@@ -39,17 +41,19 @@ export function createWorldLayout(T){
   const isRoad=(x,z,padding=0)=>{const r=distanceToRoad(x,z);return r.distance<r.width/2+padding;};
   const inCity=(x,z)=>x>=CITY.minX&&x<=CITY.maxX&&z>=CITY.minZ&&z<=CITY.maxZ;
   const inNeighborhood=(x,z)=>x>=NEIGHBORHOOD.bounds.minX&&x<=NEIGHBORHOOD.bounds.maxX&&z>=NEIGHBORHOOD.bounds.minZ&&z<=NEIGHBORHOOD.bounds.maxZ;
+  const inShopping=(x,z)=>x>=SHOPPING_DISTRICT.bounds.minX&&x<=SHOPPING_DISTRICT.bounds.maxX&&z>=SHOPPING_DISTRICT.bounds.minZ&&z<=SHOPPING_DISTRICT.bounds.maxZ;
   const cityStreet=(x,z)=>inCity(x,z)&&(CITY.xs.some(v=>Math.abs(x-v)<=CITY.roadWidth/2)||CITY.zs.some(v=>Math.abs(z-v)<=CITY.roadWidth/2));
   function regionAt(x,z){
     const expanded=ocean.regionAt(x,z);if(expanded)return expanded;
     if(inNeighborhood(x,z))return NEIGHBORHOOD.name;
+    if(inShopping(x,z))return SHOPPING_DISTRICT.name;
     if(Math.abs(z)<48&&Math.abs(x)>420&&Math.abs(x)<740)return x>0?'EASTGATE TUNNEL':'NORTHWOOD TUNNEL';
     if(inCity(x,z))return 'EASTGATE CITY';
     if(x< -805)return 'NORTHWOOD FOREST';
     return 'GRASSLAND CLEARING';
   }
   const clampPosition=p=>{const beforeX=p.x,beforeZ=p.z;p.x=Math.max(WORLD_BOUNDS.minX,Math.min(WORLD_BOUNDS.maxX,p.x));p.z=Math.max(WORLD_BOUNDS.minZ,Math.min(WORLD_BOUNDS.maxZ,p.z));return beforeX!==p.x||beforeZ!==p.z;};
-  return{height,...ocean,routes,distanceToRoad,isRoad,inCity,inNeighborhood,neighborhood:NEIGHBORHOOD,cityStreet,regionAt,clampPosition,bounds:WORLD_BOUNDS,city:CITY,tunnels:TUNNELS};
+  return{height,...ocean,routes,distanceToRoad,isRoad,inCity,inNeighborhood,inShopping,neighborhood:NEIGHBORHOOD,shopping:SHOPPING_DISTRICT,cityStreet,regionAt,clampPosition,bounds:WORLD_BOUNDS,city:CITY,tunnels:TUNNELS};
 }
 
 export function createObstacleIndex(colliders,cell=75){
