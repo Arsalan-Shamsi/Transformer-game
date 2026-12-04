@@ -33,7 +33,7 @@ export function createRoadGuardrails(T,{root,layout,colliders=[],laserSurfaces=[
   for(const route of layout.routes){
     if(route.id==='ocean-highway')continue; // Continuous instanced bridge rails are built with the ocean.
     for(let d=12;d<route.length-12;d+=8){
-      const p=point(route,d);if(inBore(p)||atJunction(route,p))continue;
+      const p=point(route,d);if(inBore(p)||atJunction(route,p)||layout.railway?.near(p.x,p.z,23))continue;
       const v=tangent(route,d),before=tangent(route,d-12),after=tangent(route,d+12),turn=Math.atan2(before.x*after.z-before.z*after.x,before.dot(after)),normal=new T.Vector3(-v.z,0,v.x),nearPortal=route.paved&&layout.tunnels.some(t=>[t.start,t.end].some(x=>Math.abs(p.x-x)>15&&Math.abs(p.x-x)<65&&Math.abs(p.z)<25));
       for(const side of [-1,1]){
         const shoulder=p.clone().addScaledVector(normal,side*(route.width/2+11)),drop=layout.height(p.x,p.z)-layout.height(shoulder.x,shoulder.z),outside=side===-Math.sign(turn);

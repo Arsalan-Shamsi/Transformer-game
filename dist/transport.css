@@ -1,0 +1,5 @@
+.rail-panel{position:absolute;z-index:6;left:50%;bottom:250px;transform:translateX(-50%);width:min(420px,calc(100% - 32px));padding:13px 17px;border:1px solid #7cc9d181;border-radius:12px;background:#173c46ee;pointer-events:none;box-shadow:0 8px 24px #06182040}
+.rail-panel strong{display:block;font-size:14px;letter-spacing:.08em;color:#c4f1ee;line-height:1.4}.rail-panel p{font-size:14px;color:#e3ece2;line-height:1.6;margin:6px 0 0}.rail-panel[hidden]{display:none}
+[data-base-editing="true"] .rail-panel,[data-base-preview="true"] .rail-panel{display:none!important}
+@media(max-width:680px){.rail-panel{bottom:225px;padding:11px 13px;width:min(340px,calc(100% - 28px))}}
+@media(max-height:620px){.rail-panel{bottom:190px;max-width:370px;padding:9px 12px}}

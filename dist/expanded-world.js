@@ -5,6 +5,7 @@ import {createWorldClearance} from './world-clearance.js';
 import {createRoadGuardrails} from './road-guardrails.js';
 import {createNeighborhood} from './neighborhood.js';
 import {createShoppingDistrict} from './shopping-district.js';
+import {createTransportWorld} from './transport-world.js';
 
 export function createExpandedWorld(T,{scene,layout,colliders,laserSurfaces,canvasFactory,terrainGeometry}){
   const root=new T.Group();root.name='Expanded world';scene.add(root);
@@ -90,8 +91,10 @@ export function createExpandedWorld(T,{scene,layout,colliders,laserSurfaces,canv
   groups['Willowbrook Neighborhood']=neighborhood.root;buildingRecords.push(...neighborhood.buildings);
   const shopping=createShoppingDistrict(T,{root,layout,colliders,laserSurfaces,lamps,signals,sign,windowMats});
   groups['Eastgate Shopping District']=shopping.root;buildingRecords.push(...shopping.buildings);
+  const transport=createTransportWorld(T,{root,layout,colliders,laserSurfaces,lamps,sign,windowMats});
+  groups['Eastgate Airport']=transport.airport;groups['Eastgate Rail Station']=transport.station;buildingRecords.push(...transport.buildings);
   const sea=createOceanWorld(T,{scene,layout,colliders,laserSurfaces});
-  const life=createCityLife(T,{root:groups['Eastgate City'],layout,random,signals,headlights,tailLights,canvasTexture:canvasFactory?texture:null,neighborhoodRoot:neighborhood.root,shopping});
+  const life=createCityLife(T,{root:groups['Eastgate City'],layout,random,signals,headlights,tailLights,canvasTexture:canvasFactory?texture:null,neighborhoodRoot:neighborhood.root,shopping,transport});
   neighborhood.resident=life.people.find(p=>p.role==='workshop');
   for(const [key,b] of batches){
     const instance=new T.InstancedMesh(b.geometry,b.mat,b.items.length);instance.name='World detail';instance.castShadow=b.shadow!==false;instance.receiveShadow=true;
@@ -102,7 +105,8 @@ export function createExpandedWorld(T,{scene,layout,colliders,laserSurfaces,canv
   const guardrails=createRoadGuardrails(T,{root,layout,colliders,laserSurfaces}),obstacles=createObstacleIndex(colliders),clearance=createWorldClearance(T,{scene,colliders,laserSurfaces,terrainGeometry,terrainGeometries:[sea.terrain.geometry]});let baseSupport=null;
   function surfaceAt(x,z,ceiling=Infinity,padding=.8){
     let result={kind:layout.onBridge?.(x,z)?'bridge':layout.isWater?.(x,z)?'water':'terrain',y:layout.isWater?.(x,z)?layout.seaLevel:layout.height(x,z),roof:null};
-    if(layout.inCity(x,z)||layout.inNeighborhood?.(x,z)||layout.inShopping?.(x,z))for(const o of obstacles.nearby(x,z,2)){if(o.kind!=='building'||o.walkableRoof===false||Math.abs(x-o.x)>o.hx+.6-padding||Math.abs(z-o.z)>o.hz+.6-padding)continue;const y=layout.height(o.x,o.z)+o.height+.455;if(y<=ceiling+.08&&y>result.y)result={kind:'roof',y,roof:o};}
+    for(const p of transport.landings)if(x>=p.minX+padding&&x<=p.maxX-padding&&z>=p.minZ+padding&&z<=p.maxZ-padding&&p.y<=ceiling+.08&&p.y>result.y)result={kind:p.kind,y:p.y,roof:null};
+    if(layout.inCity(x,z)||layout.inNeighborhood?.(x,z)||layout.inShopping?.(x,z)||layout.inTransport?.(x,z))for(const o of obstacles.nearby(x,z,2)){if(o.kind!=='building'||o.walkableRoof===false||Math.abs(x-o.x)>o.hx+.6-padding||Math.abs(z-o.z)>o.hz+.6-padding)continue;const y=layout.height(o.x,o.z)+o.height+.455;if(y<=ceiling+.08&&y>result.y)result={kind:'roof',y,roof:o};}
     return baseSupport?.(x,z,ceiling,padding,result)||result;
   }
   function flightFloor(x,z,cruise=220){let floor=Math.max(layout.height(x,z),layout.isWater(x,z)?layout.seaLevel:-Infinity)+cruise;for(const o of obstacles.nearby(x,z,14))floor=Math.max(floor,layout.height(o.x,o.z)+(o.height||0)+45);if(baseSupport)floor=Math.max(floor,baseSupport(x,z,Infinity,.8,{kind:'terrain',y:layout.height(x,z)}).y+70);const r=Math.hypot(x,z);if(r>385&&r<780)floor=Math.max(floor,325);return floor;}
@@ -120,18 +124,19 @@ export function createExpandedWorld(T,{scene,layout,colliders,laserSurfaces,canv
     if(safe){position.x=safe.x;position.z=safe.z;position.y=Math.max(position.y,layout.height(safe.x,safe.z));}
     return true;
   }
-  function resolve(position,padding=1,altitude=0){const shoreline=resolveShoreline(position);const hit=obstacles.resolve(position,padding,altitude),mountain=mountainContact(position,padding,altitude);return hit||mountain||shoreline;}
+  function resolve(position,padding=1,altitude=0){const shoreline=resolveShoreline(position);const hit=obstacles.resolve(position,padding,altitude),mountain=mountainContact(position,padding,altitude),train=transport.rail.resolve(position,padding);return hit||mountain||shoreline||train;}
   const pool=Array.from({length:8},()=>{const light=new T.PointLight('#ffe2a0',0,78,2);light.name='Nearby street light';root.add(light);return light;});
   let lightTimer=1,nearest=[];
   function update(dt,elapsed,position,radius,night,otherActors=[]){
     life.update(dt,elapsed,position,radius,otherActors);sea.update(dt,night);neighborhood.update(dt,elapsed);
+    transport.update(dt,elapsed,[{position,radius},...otherActors,...life.cars.map(c=>({position:c.model.position,radius:3})),...life.people.filter(p=>!p.incapacitated).map(p=>({position:p.model.position,radius:.6}))]);
     for(const f of fountains){f.rotation.y=elapsed*.14;f.children.forEach((jet,i)=>{jet.scale.y=.85+Math.sin(elapsed*2.7+i)*.15;});}
     for(const m of windowMats)m.emissiveIntensity=night*1.4;
     headlights.emissiveIntensity=.15+night*3;tailLights.emissiveIntensity=.25+night*1.6;
     lightTimer+=dt;if(lightTimer>.5){lightTimer=0;nearest=lamps.map(l=>({l,d:(l.x-position.x)**2+(l.z-position.z)**2})).sort((a,b)=>a.d-b.d).slice(0,pool.length);}
     for(const [i,l]of pool.entries()){const item=nearest[i];if(!item){l.intensity=0;continue;}l.position.set(item.l.x,item.l.y,item.l.z);l.distance=item.l.always?110:52;l.intensity=item.l.always?2000:night*140;}
   }
-  return{root,groups,sea,life,neighborhood,shopping,lamps,signals,labels,buildings:buildingRecords,forestTrees:treeRecords,roadMeshes,guardrails,clearance,obstacles,resolve,resolveShoreline,avoid:obstacles.avoid,update,surfaceAt,flightFloor,setBaseSupport(fn){baseSupport=fn;}};
+  return{root,groups,sea,life,neighborhood,shopping,transport,lamps,signals,labels,buildings:buildingRecords,forestTrees:treeRecords,roadMeshes,guardrails,clearance,obstacles,resolve,resolveShoreline,avoid:obstacles.avoid,update,surfaceAt,flightFloor,setBaseSupport(fn){baseSupport=fn;}};
 
   function buildCity(){
     const city=groups['Eastgate City'],{xs,zs}=layout.city;

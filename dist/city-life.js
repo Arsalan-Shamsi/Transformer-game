@@ -1,5 +1,5 @@
 // Civilian routes use the street grid and crossings; they never target characters.
-export function createCityLife(T,{root,layout,random,signals,headlights,tailLights,canvasTexture,neighborhoodRoot,shopping}){
+export function createCityLife(T,{root,layout,random,signals,headlights,tailLights,canvasTexture,neighborhoodRoot,shopping,transport}){
   const {xs,zs}=layout.city,cars=[],people=[],junctions=xs.flatMap(x=>zs.map(z=>({x,z}))),axisX=new T.Vector3(1,0,0);
   if(shopping)junctions.push(...shopping.junctions);
   const dark=new T.MeshStandardMaterial({color:'#202b32',roughness:.82}),glass=new T.MeshStandardMaterial({color:'#4e7180',metalness:.35,roughness:.24}),silver=new T.MeshStandardMaterial({color:'#bfc8cb',metalness:.6,roughness:.3});
@@ -83,6 +83,13 @@ export function createCityLife(T,{root,layout,random,signals,headlights,tailLigh
   const shoppingWalks=shopping?.pedestrianRoutes||[];
   if(shopping)for(let i=0;i<shopping.spec.pedestrianCount;i++){
     const person=pedestrian(225+i,shoppingWalks[i%shoppingWalks.length],shopping.root,'shopper');person.model.name='Shopping district shopper '+(i+1);
+  }
+  if(transport){
+    let number=people.length;
+    for(const role of ['airport','station']){
+      const routes=transport.pedestrianRoutes.filter(r=>r.role===role),count=role==='airport'?layout.airport.pedestrianCount:layout.station.pedestrianCount;
+      for(let i=0;i<count;i++){const p=pedestrian(number++,routes[i%routes.length],transport[role],role);p.model.name=(role==='airport'?'Airport traveler ':'Rail passenger ')+(i+1);}
+    }
   }
 
   function signalState(elapsed){const phase=elapsed%76;return{phase,ew:phase<32?'green':phase<35?'amber':'red',ns:phase>=38&&phase<70?'green':phase>=70&&phase<73?'amber':'red'};}

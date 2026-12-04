@@ -87,6 +87,7 @@ export function createOceanWorld(T,{scene,layout,colliders,laserSurfaces}){
   }
   for(let x=2386;x<8244;x+=12)for(const side of [-1,1]){
     const z=190+side*18.2,y=layout.bridgeHeight(x);
+    if(layout.railway?.near(x,z,23))continue;
     instance('bridge-rails',bridge,box,materials.metal,[x,y+1.6,z],[12.05,.5,.4]);
     instance('bridge-rail-posts',bridge,box,materials.metal,[x,y+.8,z],[.4,2,.4]);
     colliders.push({x,z,hx:6.1,hz:.3,height:2.1,kind:'guardrail'});

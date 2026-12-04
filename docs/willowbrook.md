@@ -26,7 +26,7 @@ The feedback works for both opposing factions; bounties reward player-controlled
 
 ## Run the game
 
-Run `node scripts/package-review.mjs`, then open the generated `release/Transformers-Willowbrook.html` in a browser with WebGL enabled. It contains the complete game and all assets and needs no server. Choose **Battle Mode** to earn bounty tokens. For the source version, use:
+Run `node scripts/package-review.mjs`, then open the generated `release/Transformers-Transport.html` in a browser with WebGL enabled. It contains the complete game and all assets and needs no server. Choose **Battle Mode** to earn bounty tokens. For the source version, use:
 
 ```sh
 python3 -m http.server 8000 --bind 0.0.0.0 --directory dist

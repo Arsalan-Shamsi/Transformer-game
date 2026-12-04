@@ -5,7 +5,7 @@ import {getScene,getElement as el,frames,key} from './startup.mjs';
 const scene=getScene(),world=scene.userData.expandedWorld,layout=scene.userData.layout,player=scene.getObjectByName('Player'),shopping=world.shopping;
 const click=id=>el(id).events.get('click')(),tap=code=>{key(code);key(code,false);};
 assert(shopping&&world.groups['Eastgate Shopping District']===shopping.root);
-assert.equal(world.life.people.length,273);assert.equal(world.life.cars.length,112);
+assert.equal(world.life.people.length,313);assert.equal(world.life.cars.length,112);
 for(const [x,z]of [[940,-705],[940,-900],[1510,-945],[2080,-1100]]){
  player.position.set(x,layout.height(x,z),z);frames(3);assert(Math.abs(player.position.x-x)<.1);if(z< -710)assert.equal(el('world-location').textContent,layout.shopping.name);
 }

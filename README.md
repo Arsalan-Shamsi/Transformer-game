@@ -1,3 +1,9 @@
+# Airport and Astrotrain railway
+
+Eastgate now has a mainland airport southeast of the city and a rail station southwest of it. The airport includes a terminal, control tower, hangar, parked airliners, gates, taxiways and a lit runway. The station's glowing **Astrotrain / Locomotive Bay** boards Astrotrain onto a continuous double-track loop after he transforms. **W / Up** accelerates, **Down** reverses, **Space** brakes, **Shift** boosts, and changing form releases the rail lock. Two passenger services and a freight train travel the parallel track, stop at the station, depart and return. See [the transport guide](docs/transport.md) for directions, controls and checks.
+
+The airport and railway update is included in this source. To create a standalone copy, run `node scripts/package-review.mjs`, then open `release/Transformers-Transport.html` in a browser with WebGL enabled. For Codespaces, use the source server command below.
+
 # Eastgate shopping district
 
 Drive north from Eastgate City along either outer avenue to a new mainland shopping district. Three malls and three grocery stores have signed storefronts, parking lots, promenades, 48 walking shoppers and 16 additional civilian vehicles. The connected district is larger than Willowbrook and smaller than Eastgate City, with solid buildings, rooftop landing surfaces and night lighting. See [the shopping district guide](docs/shopping-district.md) for directions and checks.
@@ -8,13 +14,13 @@ In Codespaces, run `python3 -m http.server 8000 --bind 0.0.0.0 --directory dist`
 
 Eastgate City now connects to Willowbrook Avenue, with small and large houses, sidewalks, walking residents and a large white mansion at the end. Visit Dr. Vale outside the mansion and press E to exchange player-earned enemy defeat tokens for upgrades to the current Transformer's weapon. HIT/MISS messages use actual shot results near the top center of the screen.
 
-Use the source launch commands below to play. To make an offline copy, run `node scripts/package-review.mjs`, then open the generated `release/Transformers-Willowbrook.html` without a server. Autobots earn one token per Decepticon defeated; Decepticons earn one per Autobot defeated; one upgrade adds 10% of the weapon's original damage, up to ten levels. See [the Willowbrook guide](docs/willowbrook.md) for the route, controls, rules and checks.
+Use the source launch commands below to play. To make an offline copy, run `node scripts/package-review.mjs`, then open the generated `release/Transformers-Transport.html` without a server. Autobots earn one token per Decepticon defeated; Decepticons earn one per Autobot defeated; one upgrade adds 10% of the weapon's original damage, up to ten levels. See [the Willowbrook guide](docs/willowbrook.md) for the route, controls, rules and checks.
 
 # Enemy island patrols
 
 Enemies now patrol both landmasses, drive across the sea bridge, and collect real metal and Energon into their own inventories. They deliver metal to field depots and can bring Energon to exhausted teammates. The old stationary planning state is removed; attacks retain their rare schedule. This applies to either opposing faction and all three roster presets.
 
-Use the source launch commands below to play, then choose **Battle Mode** and a cast. For a standalone copy, run `node scripts/package-review.mjs` and open the generated `release/Transformers-Willowbrook.html` in a browser with WebGL enabled. That generated file needs no server. See [the enemy operations guide](docs/enemy-operations.md) for behavior, routes, checks and limits.
+Use the source launch commands below to play, then choose **Battle Mode** and a cast. For a standalone copy, run `node scripts/package-review.mjs` and open the generated `release/Transformers-Transport.html` in a browser with WebGL enabled. That generated file needs no server. See [the enemy operations guide](docs/enemy-operations.md) for behavior, routes, checks and limits.
 
 # G1 model update
 

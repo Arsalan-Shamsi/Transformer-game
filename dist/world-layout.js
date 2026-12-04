@@ -1,6 +1,7 @@
 import {createOceanLayout,EXPANDED_BOUNDS} from './ocean-layout.js';
 import {NEIGHBORHOOD} from './neighborhood-layout.js';
 import {SHOPPING_DISTRICT,shoppingRoutes} from './shopping-layout.js';
+import {AIRPORT,TRAIN_STATION,createRailLayout,transportRoads} from './transport-layout.js';
 export const WORLD_BOUNDS=EXPANDED_BOUNDS;
 export const CITY={xs:[940,1130,1320,1510,1700,1890,2080],zs:[-570,-380,-190,0,190,380,570],roadWidth:24,minX:850,maxX:2200,minZ:-700,maxZ:700};
 export const TUNNELS=[{id:'east',name:'Eastgate Tunnel',start:420,end:740,width:96,ceiling:74},{id:'west',name:'Northwood Tunnel',start:-740,end:-420,width:96,ceiling:74}];
@@ -28,6 +29,8 @@ export function createWorldLayout(T){
     {id:NEIGHBORHOOD.routeId,name:NEIGHBORHOOD.street,width:NEIGHBORHOOD.roadWidth,paved:true,points:[[1510,570],[1510,700],[1510,900],[1510,1110]]}
   );
   routes.push(...shoppingRoutes());
+  routes.push(...transportRoads());
+  const railway=createRailLayout(T,height);
   for(const route of routes){route.curve=makeCurve(route.points);route.length=route.curve.getLength();route.samples=route.curve.getSpacedPoints(Math.ceil(route.length/7));}
   const segments=[];
   for(const route of routes)for(let i=1;i<route.samples.length;i++)segments.push({a:route.samples[i-1],b:route.samples[i],width:route.width,route:route.id});
@@ -42,8 +45,13 @@ export function createWorldLayout(T){
   const inCity=(x,z)=>x>=CITY.minX&&x<=CITY.maxX&&z>=CITY.minZ&&z<=CITY.maxZ;
   const inNeighborhood=(x,z)=>x>=NEIGHBORHOOD.bounds.minX&&x<=NEIGHBORHOOD.bounds.maxX&&z>=NEIGHBORHOOD.bounds.minZ&&z<=NEIGHBORHOOD.bounds.maxZ;
   const inShopping=(x,z)=>x>=SHOPPING_DISTRICT.bounds.minX&&x<=SHOPPING_DISTRICT.bounds.maxX&&z>=SHOPPING_DISTRICT.bounds.minZ&&z<=SHOPPING_DISTRICT.bounds.maxZ;
+  const contains=(b,x,z)=>x>=b.minX&&x<=b.maxX&&z>=b.minZ&&z<=b.maxZ;
+  const inTransport=(x,z)=>contains(AIRPORT.bounds,x,z)||contains(TRAIN_STATION.bounds,x,z);
   const cityStreet=(x,z)=>inCity(x,z)&&(CITY.xs.some(v=>Math.abs(x-v)<=CITY.roadWidth/2)||CITY.zs.some(v=>Math.abs(z-v)<=CITY.roadWidth/2));
   function regionAt(x,z){
+    if(contains(AIRPORT.bounds,x,z))return AIRPORT.name;
+    if(contains(TRAIN_STATION.bounds,x,z))return TRAIN_STATION.name;
+    if(railway.near(x,z))return railway.spec.name;
     const expanded=ocean.regionAt(x,z);if(expanded)return expanded;
     if(inNeighborhood(x,z))return NEIGHBORHOOD.name;
     if(inShopping(x,z))return SHOPPING_DISTRICT.name;
@@ -53,7 +61,7 @@ export function createWorldLayout(T){
     return 'GRASSLAND CLEARING';
   }
   const clampPosition=p=>{const beforeX=p.x,beforeZ=p.z;p.x=Math.max(WORLD_BOUNDS.minX,Math.min(WORLD_BOUNDS.maxX,p.x));p.z=Math.max(WORLD_BOUNDS.minZ,Math.min(WORLD_BOUNDS.maxZ,p.z));return beforeX!==p.x||beforeZ!==p.z;};
-  return{height,...ocean,routes,distanceToRoad,isRoad,inCity,inNeighborhood,inShopping,neighborhood:NEIGHBORHOOD,shopping:SHOPPING_DISTRICT,cityStreet,regionAt,clampPosition,bounds:WORLD_BOUNDS,city:CITY,tunnels:TUNNELS};
+  return{height,...ocean,routes,distanceToRoad,isRoad,inCity,inNeighborhood,inShopping,inTransport,neighborhood:NEIGHBORHOOD,shopping:SHOPPING_DISTRICT,airport:AIRPORT,station:TRAIN_STATION,railway,cityStreet,regionAt,clampPosition,bounds:WORLD_BOUNDS,city:CITY,tunnels:TUNNELS};
 }
 
 export function createObstacleIndex(colliders,cell=75){
