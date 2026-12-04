@@ -456,7 +456,7 @@ function start(T, createBlitzwing, createIronhide, createMegatron, createSeeker,
   }
   const keys = new Set();
   const aimCursor=new T.Vector2(),aimRaycaster=new T.Raycaster();let wasAiming=false;
-  function aiming(){const alternate=weapons?.alternateProfile(character);return (keys.has('ShiftLeft')||keys.has('ShiftRight'))&&(form===0||isCombined(character)&&form===3||alternate&&!alternate.aircraft)&&!transforming&&!assembly&&!modeMenuOpen&&!hangarOpen&&!missions?.isOpen()&&!baseBuilding?.active&&ready(character);}
+  function aiming(){const alternate=weapons?.alternateProfile(character);return (keys.has('ShiftLeft')||keys.has('ShiftRight'))&&(form===0||isCombined(character)&&form===3||alternate&&!alternate.aircraft)&&!transforming&&!assembly&&!modeMenuOpen&&!hangarOpen&&!missions?.isOpen()&&!baseBuilding?.active&&!battle?.workshop.isOpen()&&ready(character);}
   function aimPoint(){
     camera.updateMatrixWorld();aimRaycaster.setFromCamera(aiming()?aimCursor:new T.Vector2(),camera);const ray=aimRaycaster.ray;let point=ray.at(600,new T.Vector3()),nearest=600;
     const candidates=[...followerStates.filter(s=>s.root.visible&&s.root.userData.actor).map(s=>({id:s.root.userData.actor,root:s.root})),...(battle?.enabled?[...battle.actors.values()].filter(a=>a.root.visible):[])];
@@ -469,7 +469,7 @@ function start(T, createBlitzwing, createIronhide, createMegatron, createSeeker,
     document.body.dataset.aiming=String(active||flight);$('aim-reticle').hidden=!(active||flight);$('aim-readout').hidden=!(active||flight);
     if(active||flight){const target=weaponTarget();weapons?.aim(character,target);let cursor=aimCursor;
       if(flight){const shot=weapons.shot(character,target);if(shot){const p=shot.from.clone().addScaledVector(shot.direction,250).project(camera);cursor=new T.Vector2(T.MathUtils.clamp(p.x,-.9,.9),T.MathUtils.clamp(p.y,-.85,.85));}else cursor=new T.Vector2();}
-      $('aim-reticle').style.left=((cursor.x+1)*50)+'%';$('aim-reticle').style.top=((1-cursor.y)*50)+'%';const profile=weapons?.profileFor(character);$('aim-readout').textContent=(profile?.name||'Weapon')+' · '+(profile?.damage||0)+' DAMAGE · '+(flight?'X / FIRE · SHIFT BOOST':'Click / X to fire');}
+      $('aim-reticle').style.left=((cursor.x+1)*50)+'%';$('aim-reticle').style.top=((1-cursor.y)*50)+'%';const profile=weapons?.profileFor(character);$('aim-readout').textContent=(profile?.name||'Weapon')+' · '+(battle?.weaponDamageFor(character)||profile?.damage||0)+' DAMAGE · '+(flight?'X / FIRE · SHIFT BOOST':'Click / X to fire');}
     wasAiming=active;
   }
   scene.userData.aimControl={cursor:aimCursor,active:aiming,target:aimPoint};
@@ -655,7 +655,7 @@ function start(T, createBlitzwing, createIronhide, createMegatron, createSeeker,
     if(heldMegatron){backstage.add(megatron.group);heldMegatron.anchor?.removeFromParent();}
     heldMegatron=null;pendingGun=null;megaReturning=false;megatron.reset();
   }
-  function cannonReady(){return !missions?.isExhausted(character)&&!modeMenuOpen&&!hangarOpen&&character==='omega'&&form===0&&!transforming&&!assembly&&!megaReturning;}
+  function cannonReady(){return !missions?.isExhausted(character)&&!modeMenuOpen&&!hangarOpen&&!battle?.workshop.isOpen()&&character==='omega'&&form===0&&!transforming&&!assembly&&!megaReturning;}
   function updateCannonUI(){
     const active=cannonReady(),remaining=omegaLaser.cooldown;
     botRigs.omega.cannon.userData.enabled=active;
@@ -668,18 +668,20 @@ function start(T, createBlitzwing, createIronhide, createMegatron, createSeeker,
   function queueOmegaFire(){
     if(!cannonReady())return;
     if(omegaLaser.cooldown>0){notice('Laser cannon recharging.');return;}
-    fireQueued=true;if(battle?.enabled)battle.shoot();hideWelcome();
+    fireQueued=true;hideWelcome();
   }
   function updateCannon(dt){
     if(!cannonReady()){fireQueued=false;omegaLaser.update(dt);return;}
-    if(aiming()){botRigs.omega.muzzle.updateWorldMatrix(true,false);cannonDirection.copy(aimPoint()).sub(botRigs.omega.muzzle.getWorldPosition(new T.Vector3())).normalize();}else cannonDirection.set(-Math.sin(orbitYaw)*Math.cos(orbitPitch),-Math.sin(orbitPitch),-Math.cos(orbitYaw)*Math.cos(orbitPitch));
+    if(aiming()){botRigs.omega.cannon.getWorldPosition(muzzlePosition);cannonDirection.copy(aimPoint()).sub(muzzlePosition).normalize();}else cannonDirection.set(-Math.sin(orbitYaw)*Math.cos(orbitPitch),-Math.sin(orbitPitch),-Math.cos(orbitYaw)*Math.cos(orbitPitch));
     const barrel=botRigs.omega.cannon,idleRotation=barrel.quaternion.clone(),idlePosition=barrel.position.clone();
     botRigs.omega.aimCannon(cannonDirection,omegaLaser.recoil);
     botRigs.omega.muzzle.getWorldPosition(muzzlePosition);omegaLaser.update(dt,muzzlePosition);
     omegaAim=omegaLaser.aim(muzzlePosition,cannonDirection);
+    const robotHit=battle?.enabled?battle.aimHit(muzzlePosition,cannonDirection,360):null;
+    if(robotHit&&robotHit.distance<omegaAim.distance)omegaAim=robotHit;
     if(fireQueued){
       fireQueued=false;
-      if(omegaLaser.fire(muzzlePosition,cannonDirection)){const hit=omegaLaser.lastHit;if(hit?.object?.userData.baseStructureId)baseBuilding?.damage(hit.object.userData.baseStructureId,1200);tone(105,30,0,.32,.1,'sawtooth');tone(1200,180,0,.2,.045,'triangle');updateCannonUI();}
+      if(omegaLaser.fire(muzzlePosition,cannonDirection,omegaAim)){if(battle?.enabled)battle.shoot({from:muzzlePosition,direction:cannonDirection,range:360,trace:false,external:true});const hit=omegaLaser.lastHit;if(hit?.object?.userData.baseStructureId)baseBuilding?.damage(hit.object.userData.baseStructureId,1200);tone(105,30,0,.32,.1,'sawtooth');tone(1200,180,0,.2,.045,'triangle');updateCannonUI();}
     }
     if(omegaLaser.cooldown===0){barrel.quaternion.copy(idleRotation);barrel.position.copy(idlePosition);barrel.updateWorldMatrix(false,true);}
   }
@@ -861,6 +863,7 @@ function start(T, createBlitzwing, createIronhide, createMegatron, createSeeker,
       jointTest.keyDown(event);
       return;
     }
+    if(battle?.workshop.keyDown(event))return;
     const typing=['INPUT','TEXTAREA','SELECT'].includes(event.target?.tagName);
     if(['Digit2','Numpad2'].includes(event.code)&&!typing&&!event.ctrlKey&&!event.metaKey&&!event.altKey)baseModifierTwo=true;
     if(event.code==='Home'&&baseModifierTwo&&!typing&&!event.ctrlKey&&!event.metaKey&&!event.altKey){event.preventDefault();pendingFactionTwo=false;pendingRavage=null;if(!event.repeat)baseBuilding?.generateBase();return;}
@@ -881,7 +884,7 @@ function start(T, createBlitzwing, createIronhide, createMegatron, createSeeker,
     if(event.code==='KeyH'&&!event.repeat){event.preventDefault();toggleHangar();return;}
     if(hangarOpen)return;
     if(event.code==='KeyX'&&!event.repeat){event.preventDefault();battle?.shoot();return;}
-    if(event.code==='KeyE'&&!event.repeat){event.preventDefault();missions?.interact();return;}
+    if(event.code==='KeyE'&&!event.repeat){event.preventDefault();if(!battle?.workshop.interact())missions?.interact();return;}
     if(event.code==='KeyQ'&&!event.repeat){event.preventDefault();missions?.drink();return;}
     if(event.code==='KeyF'&&character==='omega'){event.preventDefault();if(!event.repeat)queueOmegaFire();return;}
     if(event.code==='KeyD'&&combineKey(character)){event.preventDefault();if(!event.repeat)combineConstructicons();return;}
@@ -908,18 +911,18 @@ function start(T, createBlitzwing, createIronhide, createMegatron, createSeeker,
       jointTest.keyUp(event);
       return;
     }
-    const wasHeld=keys.has(event.code);keys.delete(event.code);if(['Digit2','Numpad2'].includes(event.code))baseModifierTwo=false;if(baseBuilding?.active){baseBuilding.handleKeyUp(event);pendingFactionTwo=false;return;}if(['Digit2','Numpad2'].includes(event.code)){const switchFaction=pendingFactionTwo&&wasHeld;pendingFactionTwo=false;if(switchFaction&&!modeMenuOpen&&!hangarOpen&&!missions?.isOpen())chooseCharacter('blitzwing');}});
+    const wasHeld=keys.has(event.code);keys.delete(event.code);if(['Digit2','Numpad2'].includes(event.code))baseModifierTwo=false;if(baseBuilding?.active){baseBuilding.handleKeyUp(event);pendingFactionTwo=false;return;}if(['Digit2','Numpad2'].includes(event.code)){const switchFaction=pendingFactionTwo&&wasHeld;pendingFactionTwo=false;if(switchFaction&&!modeMenuOpen&&!hangarOpen&&!missions?.isOpen()&&!battle?.workshop.isOpen())chooseCharacter('blitzwing');}});
   window.addEventListener('blur', () => { jointTest?.releaseInput();baseBuilding?.releaseInput();baseModifierTwo=false;pendingFactionTwo=false;keys.clear();pendingRavage=null;fireQueued=false; dragging = false; dragPointer = null; });
   document.addEventListener('visibilitychange', () => { if (document.hidden){jointTest?.releaseInput();baseBuilding?.releaseInput();baseModifierTwo=false;pendingFactionTwo=false;keys.clear();pendingRavage=null;fireQueued=false;} });
   canvas.addEventListener('pointerdown', (event) => {
-    if(baseBuilding?.active)return;
+    if(baseBuilding?.active||battle?.workshop.isOpen())return;
     if (event.button !== 0) return;
     if(aiming()){event.preventDefault();battle?.shoot();return;}
     canvas.focus({preventScroll:true}); dragging = true; dragPointer = event.pointerId;
     lastX = event.clientX; lastY = event.clientY; lastLook = elapsed; canvas.setPointerCapture(event.pointerId); hideWelcome();
   });
   canvas.addEventListener('pointermove', (event) => {
-    if(baseBuilding?.active)return;
+    if(baseBuilding?.active||battle?.workshop.isOpen())return;
     if(aiming()){const rect=canvas.getBoundingClientRect?.()||{left:0,top:0,width:window.innerWidth,height:window.innerHeight};aimCursor.set(T.MathUtils.clamp((event.clientX-rect.left)/rect.width*2-1,-.92,.92),T.MathUtils.clamp(1-(event.clientY-rect.top)/rect.height*2,-.9,.9));dragging=false;return;}
     if (!dragging || event.pointerId !== dragPointer) return;
     orbitYaw -= (event.clientX - lastX) * .006;
@@ -930,7 +933,7 @@ function start(T, createBlitzwing, createIronhide, createMegatron, createSeeker,
   canvas.addEventListener('pointerup', release); canvas.addEventListener('pointercancel', release);
   canvas.addEventListener('wheel', (event) => { if(baseBuilding?.active)return;event.preventDefault(); distance = T.MathUtils.clamp(distance + event.deltaY*.014,10,36); lastLook = elapsed; }, {passive:false});
   document.querySelectorAll('[data-key]').forEach((button) => {
-    button.addEventListener('pointerdown', (event) => { if(baseBuilding?.active)return;event.preventDefault(); keys.add(button.dataset.key); button.setPointerCapture(event.pointerId); hideWelcome(); });
+    button.addEventListener('pointerdown', (event) => { if(baseBuilding?.active||battle?.workshop.isOpen())return;event.preventDefault(); keys.add(button.dataset.key); button.setPointerCapture(event.pointerId); hideWelcome(); });
     const stop = () => keys.delete(button.dataset.key);
     button.addEventListener('pointerup',stop); button.addEventListener('pointercancel',stop); button.addEventListener('lostpointercapture',stop);
   });
@@ -1120,18 +1123,21 @@ function start(T, createBlitzwing, createIronhide, createMegatron, createSeeker,
   baseBuilding=createBaseBuilding(T,{scene,layout,laserSurfaces,document,canvas,storage:baseStorage,adapter:{
     quickModifier:()=>baseModifierTwo,consumeQuickModifier:()=>{pendingFactionTwo=false;pendingRavage=null;},
     playerPosition:()=>player.position,faction:()=>factionFor(character),mayBuild:()=>hasStarted&&!modeMenuOpen,
-    closePanels:()=>{toggleHangar(false);missions.close();keys.clear();pendingRavage=null;fireQueued=false;dragging=false;clearCannon();},
+    closePanels:()=>{toggleHangar(false);missions.close();battle?.workshop.close();keys.clear();pendingRavage=null;fireQueued=false;dragging=false;clearCannon();},
     hideActors:()=>{const objects=new Set([player,...followerStates.map(s=>s.root),...Object.values(models),vehicleLights.root,...(battle?[battle.root]:[]),trailer.group,omegaLaser.group,missions.resources.outlet,...scene.children.filter(o=>o.name.endsWith('health and energy')||o.name==='Ratchet stabilization beam')]),visibility=new Map([...objects].map(o=>[o,o.visible]));for(const o of objects)o.visible=false;return()=>{for(const [o,visible]of visibility)o.visible=visible;for(const state of followerStates){state.basePath=null;state.navigatingBase=false;}};},
     actors:()=>[{position:player.position,faction:factionFor(character),radius:2},...followerStates.filter(s=>s.root.visible&&s.root.userData.actor).map(s=>({position:s.root.position,faction:s.root.userData.actor==='ratchet'&&['rescue','medic-return'].includes(missions.jobs.get('ratchet')?.type)?factionFor(character):factionFor(s.root.userData.actor),radius:2}))],
     canPlace:b=>{for(const o of expandedWorld.obstacles.nearby(b.x,b.z,Math.max(b.hx,b.hz)+5)){const hx=o.hx??o.radius,hz=o.hz??o.radius;if(Math.abs(b.x-o.x)<b.hx+hx&&Math.abs(b.z-o.z)<b.hz+hz)return false;}const p=new T.Vector3(b.x,height(b.x,b.z),b.z);return!expandedWorld.resolve(p,Math.min(b.hx,b.hz),0);},
     clearPlot:plan=>expandedWorld.clearance.apply(plan),
-    canPrepare:b=>{for(const o of colliders)if(o.kind==='building'||o.kind==='fountain'){const hx=o.hx??o.radius,hz=o.hz??o.radius;if(o.x+hx>b.minX&&o.x-hx<b.maxX&&o.z+hz>b.minZ&&o.z-hz<b.maxZ)return false;}for(let x=b.minX;x<=b.maxX;x+=15)for(let z=b.minZ;z<=b.maxZ;z+=15){if(layout.isWater(x,z))return false;const r=Math.hypot(x,z);if(r>390&&r<780)return false;}return true;},
+    canPrepare:b=>{const n=layout.neighborhood.bounds;if(b.maxX>n.minX&&b.minX<n.maxX&&b.maxZ>n.minZ&&b.minZ<n.maxZ)return false;for(const o of colliders)if(o.kind==='building'||o.kind==='fountain'){const hx=o.hx??o.radius,hz=o.hz??o.radius;if(o.x+hx>b.minX&&o.x-hx<b.maxX&&o.z+hz>b.minZ&&o.z-hz<b.maxZ)return false;}for(let x=b.minX;x<=b.maxX;x+=15)for(let z=b.minZ;z<=b.maxZ;z+=15){if(layout.isWater(x,z))return false;const r=Math.hypot(x,z);if(r>390&&r<780)return false;}return true;},
     canConnect:(a,b,width)=>{const n=Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/12);for(let i=0;i<=n;i++){const t=i/Math.max(1,n),x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t;for(const o of expandedWorld.obstacles.nearby(x,z,width/2+5)){if(o.kind!=='building'&&o.kind!=='fountain')continue;const hx=o.hx??o.radius,hz=o.hz??o.radius;if(Math.abs(x-o.x)<hx+width/2&&Math.abs(z-o.z)<hz+width/2)return false;}const r=Math.hypot(x,z);if(r>420&&r<740&&Math.abs(z)>36)return false;}return true;},
     groundActors:base=>{for(const root of [player,...followerStates.map(s=>s.root)]){const p=root.position,ground=height(p.x,p.z);if(p.y-ground<5)p.y=base.surfaceAt(p.x,p.z,p.y+.65).y;}standingSupport=expandedWorld.surfaceAt(player.position.x,player.position.z,player.position.y+.65);altitude=Math.max(0,player.position.y-height(player.position.x,player.position.z));fallVelocity=0;},
     focus:()=>canvas.focus({preventScroll:true}),notice
   }});scene.userData.baseBuilding=baseBuilding;
   expandedWorld.setBaseSupport((...args)=>baseBuilding.surfaceAt(...args));
   battle=createBattleMode(T,{scene,layout,world:expandedWorld,definitions:actorDefinitions,models,document,adapter:{
+    storage:baseStorage,weaponName:id=>weapons?.profileFor(id)?.name||'Laser weapon',
+    workshopAvailable:()=>!modeMenuOpen&&!hangarOpen&&!missions.isOpen()&&!baseBuilding.active&&!baseBuilding.previewing&&!jointTest?.active&&!transforming&&!assembly&&actorForm(character)!==2&&ready(character)&&(!battle?.enabled||battle.alive(character)),
+    stopInput:()=>{keys.clear();truckSpeed=0;velocity.set(0,0,0);fireQueued=false;dragging=false;pendingFactionTwo=false;baseModifierTwo=false;battle?.feedback.clear();},focus:()=>canvas.focus({preventScroll:true}),
     resources:missions.resources,inventoryFor:id=>missions.bagFor(id),drinkEnergon:id=>missions.inventory.drink(id),
     profile:id=>minds.profile(id),busy:id=>missions.isAssigned(id)||!!combinedMember(id)||storedCassettes.has(id)||ejectingCassettes.has(id),
     groundWaypoint:(state,waypoint,goal)=>{minds.prepare(state,elapsed);const stair=minds.stairs(state,waypoint,goal.y);return stair||baseBuilding.hasStructures&&baseBuilding.navigation.guide(state,waypoint)||waypoint;},
@@ -1151,7 +1157,7 @@ function start(T, createBlitzwing, createIronhide, createMegatron, createSeeker,
     allies:()=>[{id:character,root:player},...followerStates.filter(s=>s.root.visible&&s.root.userData.actor).map(s=>({id:s.root.userData.actor,root:s.root}))],
     store:stageActor,route:(state,goal,dt)=>roadConvoy.guide(state,goal,dt),travelForm:id=>{const native=followerForm(id,true,1);return native;},
     pose:(id,desired,dt,phase,speed,snap=false,wheels=0)=>{if(isClassic(id)){const rig=classicRigs[id];if(snap)rig.snap(desired);else{if(rig.target!==desired)rig.begin(desired);rig.step(dt,phase,speed,wheels);}}else if(id==='blitzwing'){if(snap){blitzwing.snap(desired);blitzDesired=desired;}else{if(blitzDesired!==desired){blitzwing.begin(desired);blitzDesired=desired;}blitzwing.update(dt,phase,speed);}}else{const end=desired===baseForm(id)?0:1;simpleBlends[id]=snap?end:T.MathUtils.clamp(simpleBlends[id]+Math.sign(end-simpleBlends[id])*dt/transformDuration(id),0,1);if(id==='omega')omegaFlight=snap?0:T.MathUtils.clamp(omegaFlight+Math.sign((desired===2?1:0)-omegaFlight)*dt/1.8,0,1);animateActor(id,phase,speed,wheels);}},
-    canFire:()=>!!weapons?.canFire(character)&&!modeMenuOpen&&!hangarOpen&&!missions.isOpen()&&!baseBuilding.active&&!transforming&&!assembly&&!missions.isExhausted(character),
+    canFire:()=>!!weapons?.canFire(character)&&!modeMenuOpen&&!hangarOpen&&!missions.isOpen()&&!baseBuilding.active&&!battle?.workshop.isOpen()&&!transforming&&!assembly&&!missions.isExhausted(character),
     aim:()=>weapons?.shot(character,weaponTarget())?.direction||(aiming()?aimPoint().sub(weapons?.muzzle(character)||player.position.clone().add(new T.Vector3(0,3,0))).normalize():camera.getWorldDirection(new T.Vector3())),notice,
     onDestroyed:id=>{const team=teamByMember[id];if(team&&(combinedTeams.has(team.id)||assembly?.team.id===team.id))forceSeparateCombiner(team.id);missions.recall(id);const state=followerStates.find(s=>s.root.userData.actor===id);if(state)state.root.visible=false;if(id===character){const next=livingTeam(character).find(k=>k!==id&&onField(k)&&!storedCassettes.has(k));if(next){transforming=false;takeControl(next);const fallen=followerStates.find(s=>s.root.userData.actor===id);if(fallen)fallen.root.visible=false;}else{truckSpeed=0;velocity.set(0,0,0);notice(switchUnavailableMessage(character));}}updateUI();}
   }});scene.userData.battle=battle;
@@ -1170,6 +1176,8 @@ function start(T, createBlitzwing, createIronhide, createMegatron, createSeeker,
       requestAnimationFrame(frame);
       return;
     }
+    battle?.workshop.update();
+    if(battle?.workshop.isOpen()){renderer.render(scene,camera);requestAnimationFrame(frame);return;}
     weapons?.restore();
     syncAim();
     if(baseBuilding.active){baseBuilding.update(dt,camera);renderer.render(scene,baseBuilding.active?baseBuilding.camera:camera);requestAnimationFrame(frame);return;}

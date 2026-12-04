@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict';
+import * as T from '../dist/vendor/three.module.min.js';
+import {createBattleMode} from '../dist/battle-mode.js';
+import {createTransformerVitals} from '../dist/transformer-vitals.js';
+
+const definitions=[{id:'optimus',name:'Optimus',faction:'autobot',height:6},{id:'bumblebee',name:'Bumblebee',faction:'autobot',height:6},{id:'megatron',name:'Megatron',faction:'decepticon',height:6},{id:'starscream',name:'Starscream',faction:'decepticon',height:6}];
+const scene=new T.Scene(),models=Object.fromEntries(definitions.map(d=>[d.id,new T.Group()])),player=new T.Group(),vitals=createTransformerVitals(definitions);player.position.set(100,0,0);player.add(models.optimus);scene.add(player);
+let blocked=false,canFire=true;const aim=new T.Vector3(0,0,1),elements=new Map(),document={getElementById(id){if(!elements.has(id))elements.set(id,{hidden:true,dataset:{},textContent:'',addEventListener(){}});return elements.get(id);}};
+const world={life:{people:[]},obstacles:{nearby:()=>blocked?[{x:100,z:40,hx:5,hz:1,height:30}]:[]},resolve(){},avoid(){},surfaceAt:()=>({y:0}),flightFloor:()=>65};
+const adapter={current:()=> 'optimus',faction:()=> 'autobot',player:()=>player,vitals:()=>vitals,exhausted:()=>false,baseForm:()=>0,canFly:()=>false,roster:side=>definitions.filter(d=>d.faction===side).map(d=>d.id),allies:()=>[{id:'optimus',root:player}],store:id=>scene.add(models[id]),route:(s,g)=>g,travelForm:()=>1,pose(){},damageFor:()=>200,canFire:()=>canFire,weaponReady:()=>false,aim:()=>aim.clone(),notice(){},onDestroyed(){}};
+const battle=createBattleMode(T,{scene,world,layout:{height:()=>0,clampPosition(){},regionAt:()=> 'CITY'},definitions,models,adapter,document});battle.setEnabled(true);
+const enemy=battle.actors.get('megatron'),other=battle.actors.get('starscream');enemy.root.position.set(100,0,100);other.root.position.set(-500,0,0);
+const hp=vitals.get('megatron').health;blocked=true;assert(battle.shoot());assert.equal(battle.feedback.last.type,'miss');assert(battle.feedback.last.blocked);assert.equal(vitals.get('megatron').health,hp);assert.equal(elements.get('shot-feedback-label').textContent,'MISS');
+const count=battle.feedback.history.length;assert(!battle.shoot());assert.equal(battle.feedback.history.length,count,'cooldown does not fabricate results');
+battle.update(.4);blocked=false;enemy.root.position.x=104.5;battle.shoot();assert.equal(battle.feedback.last.type,'miss');assert(!battle.feedback.last.blocked);assert.equal(vitals.get('megatron').health,hp,'near-target aiming miss has no damage');
+battle.update(.4);enemy.root.position.set(100,0,100);battle.shoot();assert.equal(battle.feedback.last.type,'hit');assert.equal(battle.feedback.last.damage,200);assert.equal(vitals.get('megatron').health,hp-200);assert.equal(battle.workshop.progress.tokens,0,'a hit alone is not a defeat');
+const hits=battle.feedback.history.length;aim.set(0,1,0);battle.update(.4);battle.shoot();assert.equal(battle.feedback.history.length,hits,'firing into empty sky produces no unrelated MISS');
+canFire=false;battle.update(.4);assert(!battle.shoot());assert.equal(battle.feedback.history.length,hits);canFire=true;aim.set(0,0,1);
+enemy.root.position.set(100,0,100);vitals.get('megatron').health=100;
+const exactHit=battle.aimHit(new T.Vector3(100,3.3,0),aim,360);assert.equal(exactHit.id,'megatron');assert(exactHit.distance<100);
+battle.shoot({from:new T.Vector3(100,3.3,0),direction:aim,range:360,trace:false,external:true});assert.equal(battle.feedback.last.type,'hit');assert.equal(battle.feedback.last.damage,100);assert.equal(battle.feedback.last.tokens,1);assert.equal(battle.workshop.progress.tokens,1);assert(!battle.alive('megatron'));
+assert(!battle.damage('megatron',1000,'optimus'));assert.equal(battle.workshop.progress.tokens,1);
+const previousFeedback=battle.feedback.history.length;battle.damage('starscream',1e9,'bumblebee');assert.equal(battle.workshop.progress.tokens,1);assert.equal(battle.feedback.history.length,previousFeedback,'companion fire cannot display a player shot result');
+battle.update(1.3);assert(elements.get('shot-feedback').hidden,'feedback fades while gameplay continues');battle.setEnabled(false);assert.equal(battle.feedback.last,null);
+console.log('PASS: actual HIT damage, close aiming MISS, blocked-shot MISS, no empty-sky/cooldown/disabled results, exact cannon ray, one defeat token, companion exclusion and fading/reset.');

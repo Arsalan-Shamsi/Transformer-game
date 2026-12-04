@@ -1,5 +1,5 @@
 // Civilian routes use the street grid and crossings; they never target characters.
-export function createCityLife(T,{root,layout,random,signals,headlights,tailLights,canvasTexture}){
+export function createCityLife(T,{root,layout,random,signals,headlights,tailLights,canvasTexture,neighborhoodRoot}){
   const {xs,zs}=layout.city,cars=[],people=[],junctions=xs.flatMap(x=>zs.map(z=>({x,z}))),axisX=new T.Vector3(1,0,0);
   const dark=new T.MeshStandardMaterial({color:'#202b32',roughness:.82}),glass=new T.MeshStandardMaterial({color:'#4e7180',metalness:.35,roughness:.24}),silver=new T.MeshStandardMaterial({color:'#bfc8cb',metalness:.6,roughness:.3});
   const carMaterials=['#b7453a','#e5dbb8','#386e9c','#6b8b74','#d9aa45','#d8e2df','#454c66','#a16f93'].map(color=>new T.MeshStandardMaterial({color,metalness:.3,roughness:.43}));
@@ -44,7 +44,7 @@ export function createCityLife(T,{root,layout,random,signals,headlights,tailLigh
   for(let i=1;i<6;i+=2)for(let j=1;j<6;j+=2)pedestrianRoutes.push({points:[[xs[i]-17,zs[j]-17],[xs[i]+17,zs[j]-17],[xs[i]+17,zs[j]+17],[xs[i]-17,zs[j]+17]],crossing:true});
   const parkRoutes=[];for(const [i,j]of [[2,2],[3,3],[0,4]]){const x=(xs[i]+xs[i+1])/2,z=(zs[j]+zs[j+1])/2;parkRoutes.push({points:[[x-25,z-25],[x+25,z-25],[x+25,z+25],[x-25,z+25]],crossing:false});}
   const centralRoutes=pedestrianRoutes.filter(r=>r.points.some(p=>Math.abs(p[1])<210));
-  function pedestrian(i){
+  function pedestrian(i,customRoute=null,parent=root,role=null){
     const model=new T.Group();model.name='Civilian pedestrian '+(i+1);model.userData.civilian=true;
     const shirt=clothes[i%clothes.length],face=skin[i%skin.length],trousers=clothes[(i+3)%clothes.length];
     box(model,[.43,.58,.25],shirt,[0,1.12,0]);const head=new T.Mesh(headGeo,face);head.position.y=1.63;model.add(head);box(model,[.34,.12,.3],dark,[0,1.77,-.015]);
@@ -54,10 +54,18 @@ export function createCityLife(T,{root,layout,random,signals,headlights,tailLigh
       const leg=new T.Group();leg.position.set(s*.115,.85,0);model.add(leg);box(leg,[.17,.63,.18],trousers,[0,-.31,0]);box(leg,[.19,.1,.28],dark,[0,-.64,.05]);limbs.push({joint:leg,side:s,arm:false});
       const arm=new T.Group();arm.position.set(s*.29,1.36,0);model.add(arm);box(arm,[.14,.36,.17],shirt,[0,-.18,0]);box(arm,[.12,.21,.14],face,[0,-.44,0]);limbs.push({joint:arm,side:s,arm:true});
     }
-    root.add(model);const route=i<32?parkRoutes[i%parkRoutes.length]:i<144?centralRoutes[i%centralRoutes.length]:pedestrianRoutes[i%pedestrianRoutes.length],segment=i%4,a=route.points[segment],b=route.points[(segment+1)%4],t=random();
-    const p={model,limbs,route,segment,t,speed:1.2+random()*.65,phase:random()*6,waiting:false};model.position.set(a[0]+(b[0]-a[0])*t,.22,a[1]+(b[1]-a[1])*t);people.push(p);
+    parent.add(model);const route=customRoute||(i<32?parkRoutes[i%parkRoutes.length]:i<144?centralRoutes[i%centralRoutes.length]:pedestrianRoutes[i%pedestrianRoutes.length]),segment=i%4,a=route.points[segment],b=route.points[(segment+1)%4],t=random();
+    const p={model,limbs,route,segment,t,speed:1.2+random()*.65,phase:random()*6,waiting:false,role};model.position.set(a[0]+(b[0]-a[0])*t,.22,a[1]+(b[1]-a[1])*t);people.push(p);return p;
   }
   for(let i=0;i<200;i++)pedestrian(i);
+  const neighborhoodRoutes=[];
+  if(neighborhoodRoot&&layout.neighborhood){
+    const n=layout.neighborhood;
+    for(const side of [-1,1]){const x=n.centerX+side*n.sidewalkOffset;neighborhoodRoutes.push({points:[[x-2,n.sidewalkStart+5],[x+2,n.sidewalkStart+5],[x+2,n.endZ-9],[x-2,n.endZ-9]],crossing:false,neighborhood:true});}
+    for(let i=0;i<n.pedestrianCount;i++){const p=pedestrian(200+i,neighborhoodRoutes[i%2],neighborhoodRoot,'resident');p.model.name='Willowbrook resident '+(i+1);}
+    const {x,z}=n.resident,route={points:[[x,z],[x+.5,z],[x+.5,z+.5],[x,z+.5]],crossing:false,neighborhood:true};
+    const vendor=pedestrian(200+n.pedestrianCount,route,neighborhoodRoot,'workshop');vendor.model.name=n.resident.name+' · weapon workshop';vendor.model.position.set(x,.22,z);vendor.home=new T.Vector3(x,.22,z);vendor.essential=true;vendor.segment=0;vendor.t=0;
+  }
 
   function signalState(elapsed){const phase=elapsed%76;return{phase,ew:phase<32?'green':phase<35?'amber':'red',ns:phase>=38&&phase<70?'green':phase>=70&&phase<73?'amber':'red'};}
   const p=new T.Vector3(),dir=new T.Vector3(),right=new T.Vector3(),delta=new T.Vector3();
@@ -72,6 +80,7 @@ export function createCityLife(T,{root,layout,random,signals,headlights,tailLigh
     for(const signal of signals){const active=signal.axis==='ew'?state.ew:state.ns;for(const [color,mesh]of Object.entries(signal.bulbs))mesh.material=color===active?signal.materials[color]:signal.off;}
     for(const person of people){
       if(person.incapacitated)continue;
+      if(person.role==='workshop'&&!person.threat){const delta=person.home.clone().sub(person.model.position),distance=delta.length();person.waiting=distance<.05;if(!person.waiting){delta.normalize();person.model.position.addScaledVector(delta,Math.min(distance,dt*2.4));person.model.rotation.y=Math.atan2(delta.x,delta.z);person.phase+=dt*8;}else person.model.rotation.y=Math.PI;for(const limb of person.limbs)limb.joint.rotation.x=person.waiting?0:Math.sin(person.phase+(limb.side>0?Math.PI:0))*(limb.arm?-.28:.4);continue;}
       if(person.threat){const delta=person.model.position.clone().sub(person.threat).setY(0);if(delta.lengthSq()<.01)delta.set(1,0,0);delta.normalize();person.model.position.addScaledVector(delta,5.4*dt);person.model.rotation.y=Math.atan2(delta.x,delta.z);person.phase+=dt*14;person.waiting=false;for(const limb of person.limbs)limb.joint.rotation.x=Math.sin(person.phase+(limb.side>0?Math.PI:0))*(limb.arm?-.7:.8);person.rejoin=true;continue;}
       if(person.rejoin){let best=Infinity;for(let i=0;i<person.route.points.length;i++){const a=person.route.points[i],b=person.route.points[(i+1)%4],dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((person.model.position.x-a[0])*dx+(person.model.position.z-a[1])*dz)/(dx*dx+dz*dz))),d=Math.hypot(person.model.position.x-a[0]-dx*t,person.model.position.z-a[1]-dz*t);if(d<best){best=d;person.segment=i;person.t=t;}}person.rejoin=false;}
       const route=person.route,a=route.points[person.segment],b=route.points[(person.segment+1)%4],length=Math.hypot(b[0]-a[0],b[1]-a[1]),dx=(b[0]-a[0])/length,dz=(b[1]-a[1])/length;
@@ -94,5 +103,5 @@ export function createCityLife(T,{root,layout,random,signals,headlights,tailLigh
     }
     return state;
   }
-  return{cars,people,routes:trafficRoutes,pedestrianRoutes,signalState,update};
+  return{cars,people,routes:trafficRoutes,pedestrianRoutes,neighborhoodRoutes,signalState,update};
 }

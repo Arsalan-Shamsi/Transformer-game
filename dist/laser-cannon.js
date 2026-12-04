@@ -43,8 +43,8 @@ export function createLaserCannon(T,{scene,surfaces,terrainHeight,maxRange=360})
     return{point:intersection.point.clone(),normal,kind,distance:intersection.distance,object:intersection.object};
   }
   function placeBeam(mesh){const delta=shotEnd.clone().sub(shotStart);mesh.position.copy(shotStart).add(shotEnd).multiplyScalar(.5);mesh.quaternion.setFromUnitVectors(up,delta.clone().normalize());mesh.scale.set(1,Math.max(.01,delta.length()),1);}
-  function fire(origin,vector){
-    if(cooldown>0)return false;const hit=aim(origin,vector);if(!hit)return false;
+  function fire(origin,vector,hitOverride=null){
+    if(cooldown>0)return false;const hit=hitOverride||aim(origin,vector);if(!hit)return false;
     lastHit=hit;cooldown=1.2;age=0;group.visible=true;group.userData.shots++;
     shotStart.copy(origin);shotEnd.copy(hit.point);shotNormal.copy(hit.normal);
     group.userData.lastShot={origin:origin.toArray(),end:shotEnd.toArray(),surface:hit.kind,distance:hit.distance};

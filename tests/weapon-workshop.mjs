@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import * as T from '../dist/vendor/three.module.min.js';
+import {createWeaponWorkshop,WORKSHOP_RULES} from '../dist/weapon-workshop.js';
+
+const definitions=[{id:'optimus',name:'Optimus Prime',faction:'autobot'},{id:'bumblebee',name:'Bumblebee',faction:'autobot'},{id:'megatron',name:'Megatron',faction:'decepticon'},{id:'devastator',name:'Devastator',faction:'decepticon',members:['megatron']},...Array.from({length:15},(_,i)=>({id:'enemy-'+i,name:'Enemy '+i,faction:'decepticon'}))];
+let current='optimus',allowed=true,serialized=null;const player=new T.Group(),resident={model:new T.Group()};resident.model.position.set(1530,.22,1139);player.position.set(1530,0,1139);
+const elements=new Map(),document={body:{dataset:{}},getElementById(id){if(!elements.has(id))elements.set(id,{hidden:true,dataset:{},events:new Map(),addEventListener(n,fn){this.events.set(n,fn);},focus(){document.activeElement=this;}});return elements.get(id);}};
+const storage={getItem:()=>serialized,setItem:(key,value)=>serialized=value},adapter={current:()=>current,player:()=>player,workshopAvailable:()=>allowed,damageFor:id=>id==='optimus'?200:id==='bumblebee'?75:400,weaponName:()=> 'Test weapon',notice(){}};
+const workshop=createWeaponWorkshop({definitions,document,adapter,location:{resident},storage});
+assert(workshop.interact());assert(!workshop.upgrade(),'no upgrade without a real token');
+assert(!workshop.creditDefeat('megatron','bumblebee'),'companion defeats do not earn player credit');
+assert(!workshop.creditDefeat('bumblebee','optimus'));assert(!workshop.creditDefeat('devastator','optimus'),'combined shell is not an extra defeated component');
+assert(workshop.creditDefeat('megatron','optimus'));assert(!workshop.creditDefeat('megatron','optimus'),'one reward per victim in a battle');
+assert.equal(workshop.progress.tokens,1);assert(workshop.upgrade());assert.equal(workshop.damageFor('optimus',200),220);assert.equal(workshop.damageFor('bumblebee',75),75);assert.equal(workshop.progress.tokens,0);
+current='bumblebee';assert(workshop.creditDefeat('enemy-0','bumblebee'));assert(workshop.upgrade());assert.equal(workshop.damageFor('bumblebee',75),83);assert.equal(workshop.level('optimus'),1,'switching does not move weapon levels to another character');
+const saved=new Map(Object.entries(JSON.parse(serialized).levels));assert.equal(saved.get('optimus'),1);assert.equal(saved.get('bumblebee'),1);
+const restored=createWeaponWorkshop({definitions,document,adapter,location:{resident},storage});assert.equal(restored.level('optimus'),1);assert.equal(restored.damageFor('bumblebee',75),83);
+workshop.close();player.position.y=60;assert(!workshop.interact(),'flying over the estate cannot open the shop');player.position.y=0;allowed=false;assert(!workshop.interact());allowed=true;resident.threat=new T.Vector3();assert(!workshop.interact());resident.threat=null;
+current='optimus';assert(workshop.interact());for(let i=1;i<12;i++)assert(workshop.creditDefeat('enemy-'+i,'optimus'));
+for(let i=0;i<20;i++)workshop.upgrade();assert.equal(workshop.level('optimus'),WORKSHOP_RULES.maxLevel);assert.equal(workshop.damageFor('optimus',200),400);assert(workshop.progress.tokens>0,'maximum level does not spend excess tokens');
+const before=workshop.progress.tokens;current='megatron';assert(!workshop.creditDefeat('enemy-14','megatron'));assert(!workshop.upgrade());assert.equal(workshop.progress.tokens,before);assert.equal(workshop.damageFor('megatron',400),400);
+current='optimus';workshop.resetBattle();assert(workshop.creditDefeat('megatron','optimus'),'a fresh battle permits a new defeat');assert.equal(workshop.level('optimus'),10,'new battles retain earned weapon levels');
+console.log('PASS: player-only Decepticon rewards, duplicate and combined-shell exclusion, real-token spending, per-character damage, shared bounty bank, persistence, proximity and availability, level cap and fresh-battle ledger.');

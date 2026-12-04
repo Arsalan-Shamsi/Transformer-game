@@ -7,7 +7,7 @@ assert.ok(layout.bounds.maxX-layout.bounds.minX>5000,'region spans over five kil
 assert.equal(layout.regionAt(0,0),'GRASSLAND CLEARING');assert.equal(layout.regionAt(600,0),'EASTGATE TUNNEL');assert.equal(layout.regionAt(-600,0),'NORTHWOOD TUNNEL');assert.equal(layout.regionAt(1500,0),'EASTGATE CITY');assert.equal(layout.regionAt(-1400,0),'NORTHWOOD FOREST');
 assert.equal(world.forestTrees.length,6200);assert.ok(world.forestTrees.every(t=>t.height>=28&&t.height<=72),'forest trees are much taller than grassland trees');
 assert.ok(world.buildings.length>=120&&world.labels.some(l=>l.userData.label==='CITY HOSPITAL'),'detailed city includes storefronts and civic buildings');
-assert.equal(world.life.cars.length,96);assert.equal(world.life.people.length,200);assert.equal(world.signals.length,196);
+assert.equal(world.life.cars.length,96);assert.equal(world.life.people.filter(p=>!p.role).length,200);assert.equal(world.life.people.length,225);assert.equal(world.signals.length,196);
 assert.ok(world.lamps.length>250,'street and tunnel lights exist');
 for(const route of layout.routes)for(const p of route.samples){const q=p.clone();assert.ok(layout.isRoad(p.x,p.z));assert.equal(world.resolve(q,1),false,route.name+' has a continuous open driving centerline');}
 for(const tree of world.forestTrees){const road=layout.distanceToRoad(tree.x,tree.z);assert.ok(road.distance>road.width/2+10,'forest trunks leave the trail open');}
@@ -32,7 +32,7 @@ for(let t=0;t<76;t++)assert.ok(!(world.life.signalState(t).ew==='green'&&world.l
 const crossing=world.life.people.find(p=>p.route.crossing);crossing.segment=0;crossing.t=0;world.life.update(1/30,43,new T.Vector3(-2500,0,1300),4);assert.equal(crossing.waiting,true,'pedestrians wait for crossing traffic');world.life.update(1/30,1,new T.Vector3(-2500,0,1300),4);assert.equal(crossing.waiting,false);
 const car=world.life.cars[0],direction=car.route.curve.getTangentAt(car.u),near=car.model.position.clone().addScaledVector(direction,12);car.speed=10;for(let i=0;i<40;i++)world.life.update(1/30,1,near,16);assert.ok(car.speed<1,'civilian drivers brake for nearby Transformers');
 car.speed=10;const buddy=car.model.position.clone().addScaledVector(car.route.curve.getTangentAt(car.u),12);for(let i=0;i<40;i++)world.life.update(1/30,1,new T.Vector3(-2500,0,1300),4,[{position:buddy,radius:16}]);assert.ok(car.speed<1,'civilian drivers also yield to squad followers');
-console.log('PASS: connected roads, physical tunnel bores, 6,200 tall forest trees, detailed solid city blocks, 96 traffic vehicles, 200 pedestrians, traffic lights and crossings.');
+console.log('PASS: connected roads, physical tunnel bores, 6,200 tall forest trees, detailed solid city blocks, 96 traffic vehicles, 200 city pedestrians plus 25 neighborhood civilians, traffic lights and crossings.');
 
 const frameActorCount=()=>scene.children.filter(o=>(o.name==='Companion'||o.name.startsWith('Formation'))&&o.visible).length;
 assert.equal(frameActorCount(),105,'full Autobot faction is deployed');assert.ok(scene.getObjectByName('Prowl'),'the complete roster is loaded at startup');

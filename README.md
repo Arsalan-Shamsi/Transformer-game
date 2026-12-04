@@ -1,8 +1,14 @@
+# Willowbrook neighborhood and weapon upgrades
+
+Eastgate City now connects to Willowbrook Avenue, with small and large houses, sidewalks, walking residents and a large white mansion at the end. Visit Dr. Vale outside the mansion and press E to exchange player-earned Decepticon defeat tokens for upgrades to the current Autobot's weapon. HIT/MISS messages use actual shot results near the top center of the screen.
+
+Use the source launch commands below to play. To make an offline copy, run `node scripts/package-review.mjs`, then open the generated `release/Transformers-Willowbrook.html` without a server. One player-controlled Decepticon defeat earns one token; one upgrade adds 10% of the weapon's original damage, up to ten levels. See [the Willowbrook guide](docs/willowbrook.md) for the route, controls, rules and checks.
+
 # Enemy island patrols
 
 Enemies now patrol both landmasses, drive across the sea bridge, and collect real metal and Energon into their own inventories. They deliver metal to field depots and can bring Energon to exhausted teammates. The old stationary planning state is removed; attacks retain their rare schedule. This applies to either opposing faction and all three roster presets.
 
-Use the source launch commands below to play, then choose **Battle Mode** and a cast. For a standalone copy, run `node scripts/package-review.mjs` and open the generated `release/Transformers-Island-Patrols.html` in a browser with WebGL enabled. That generated file needs no server. See [the enemy operations guide](docs/enemy-operations.md) for behavior, routes, checks and limits.
+Use the source launch commands below to play, then choose **Battle Mode** and a cast. For a standalone copy, run `node scripts/package-review.mjs` and open the generated `release/Transformers-Willowbrook.html` in a browser with WebGL enabled. That generated file needs no server. See [the enemy operations guide](docs/enemy-operations.md) for behavior, routes, checks and limits.
 
 # G1 model update
 

@@ -35,13 +35,13 @@ function visit(id){
 }
 visit('game.js');
 const license=fs.readFileSync(path.join(dist,'vendor/LICENSE.three.txt'),'utf8');
-const bundle=`/* Transformers · Island Patrols review.\nVendored Three.js license:\n${license}\n*/\n(()=>{'use strict';const __reviewModules=Object.create(null);\n${[...modules.values()].join('\n')}\nreturn __reviewModules['game.js'];})();`;
+const bundle=`/* Transformers · Willowbrook review.\nVendored Three.js license:\n${license}\n*/\n(()=>{'use strict';const __reviewModules=Object.create(null);\n${[...modules.values()].join('\n')}\nreturn __reviewModules['game.js'];})();`;
 new vm.Script(bundle);
-let html=fs.readFileSync(path.join(dist,'index.html'),'utf8').replaceAll('<title>Transformers · Grassland</title>','<title>Transformers · Island Patrols Review</title>');
+let html=fs.readFileSync(path.join(dist,'index.html'),'utf8').replaceAll('<title>Transformers · Grassland</title>','<title>Transformers · Willowbrook Review</title>');
 html=html.replace(/<link\s+rel="stylesheet"\s+href="\.\/([^"<>]+)"\s*>/g,(_,file)=>'<style>'+fs.readFileSync(path.join(dist,file),'utf8')+'</style>');
 html=html.replace('<script type="module" src="./game.js"></script>',()=>'<script>'+bundle.replace(/<\/script/gi,'<\\/script')+'</script>');
 if(/<(?:script|link)\b[^>]*(?:src|href)=["']\.\//i.test(html))throw Error('Unbundled local asset');
-fs.writeFileSync(path.join(output,'Transformers-Island-Patrols.html'),html);fs.writeFileSync(path.join(output,'review.bundle.js'),bundle);fs.writeFileSync(path.join(output,'modules.json'),JSON.stringify([...modules.keys()],null,2));
+fs.writeFileSync(path.join(output,'Transformers-Willowbrook.html'),html);fs.writeFileSync(path.join(output,'review.bundle.js'),bundle);fs.writeFileSync(path.join(output,'modules.json'),JSON.stringify([...modules.keys()],null,2));
 // Exercise the packaged game with the same renderer-independent startup checks.
 let test=fs.readFileSync(path.join(project,'tests/startup.mjs'),'utf8');
 const a=test.indexOf('let source=fs.readFileSync'),b=test.indexOf('function frames(count)',a);
@@ -50,6 +50,6 @@ test=test.replace('vm.createContext({console,','vm.createContext({console,AbortC
 const testSource=`let source=fs.readFileSync(new URL('../release/review.bundle.js',import.meta.url),'utf8');\nsource=source.replace('__reviewModules["game.js"]=(async ()=>{','__reviewModules["vendor/three.module.min.js"].WebGLRenderer=__THREE.WebGLRenderer;__reviewModules["vendor/three.module.min.js"].Clock=__THREE.Clock;__reviewModules["game.js"]=(async ()=>{');\ntry{await vm.runInContext(source,context);}catch(error){throw Error(error.message);}\n`;
 // Recompute the slice offsets after adding the VM globals above.
 const start=test.indexOf('let source=fs.readFileSync'),end=test.indexOf('function frames(count)',start);test=test.slice(0,start)+testSource+test.slice(end);
-test+=`\nkey('KeyM');key('KeyM',false);elements.get('experience-battle').events.get('click')();elements.get('start-s1').events.get('click')();frames(2);assert(scene.userData.battle.actors.has('megatron'));assert(scene.userData.battle.actors.has('starscream'));assert([...scene.userData.battle.actors.values()].some(a=>a.root.position.x>8250));assert(scene.userData.battle.operations);console.log('PASS: standalone review bundle starts the actual game and enemy island operations.');\n`;
+test+=`\nkey('KeyM');key('KeyM',false);elements.get('experience-battle').events.get('click')();elements.get('start-s1').events.get('click')();frames(2);assert(scene.userData.battle.actors.has('megatron'));assert(scene.userData.battle.actors.has('starscream'));assert([...scene.userData.battle.actors.values()].some(a=>a.root.position.x>8250));assert(scene.userData.battle.operations);assert(scene.userData.battle.workshop);assert.equal(scene.userData.expandedWorld.neighborhood.houses.length,10);console.log('PASS: standalone review bundle starts the actual game with island patrols, Willowbrook and the weapon workshop.');\n`;
 fs.writeFileSync(path.join(project,'tests/review-bundle.mjs'),test);
-console.log(`Built ${modules.size} modules and all styles into Transformers-Island-Patrols.html (${(Buffer.byteLength(html)/1024/1024).toFixed(2)} MB). No server or external assets required.`);
+console.log(`Built ${modules.size} modules and all styles into Transformers-Willowbrook.html (${(Buffer.byteLength(html)/1024/1024).toFixed(2)} MB). No server or external assets required.`);

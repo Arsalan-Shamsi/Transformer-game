@@ -20,7 +20,7 @@ Inventories stay with their owners. Depot metal persists through faction redeplo
 
 ## Review the game
 
-Run `node scripts/package-review.mjs`, then open the generated `release/Transformers-Island-Patrols.html` in Chrome, Edge or Firefox with WebGL enabled. This standalone file includes the complete game, styles and vendored Three.js; it needs no server. Choose **Battle Mode** and a roster. To find island activity, follow the eastern tunnel through Eastgate City and take the eastbound road at z = 190 across the sea bridge. H opens the roster, M changes the experience, T transforms, and X fires.
+Run `node scripts/package-review.mjs`, then open the generated `release/Transformers-Willowbrook.html` in Chrome, Edge or Firefox with WebGL enabled. This standalone file includes the complete game, styles and vendored Three.js; it needs no server. Choose **Battle Mode** and a roster. To find island activity, follow the eastern tunnel through Eastgate City and take the eastbound road at z = 190 across the sea bridge. H opens the roster, M changes the experience, T transforms, and X fires.
 
 The source version still runs with `python3 -m http.server 8000 --directory dist` (Windows: `py -m http.server 8000 --directory dist`), then open `http://localhost:8000`. Run `node scripts/package-review.mjs` to rebuild the standalone HTML.
 
