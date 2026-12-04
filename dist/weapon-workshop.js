@@ -12,7 +12,7 @@ export function createWeaponWorkshop({definitions, document, adapter, location, 
     const saved = JSON.parse(storage?.getItem(STORAGE_KEY) || 'null');
     if (saved?.version === 1) {
       progress.tokens = integer(saved.tokens, 1000000); progress.defeats = integer(saved.defeats, 1000000);
-      for (const [id, value] of Object.entries(saved.levels || {})) if (byId.get(id)?.faction === 'autobot') progress.levels[id] = integer(value, WORKSHOP_RULES.maxLevel);
+      for (const [id, value] of Object.entries(saved.levels || {})) if (['autobot', 'decepticon'].includes(byId.get(id)?.faction)) progress.levels[id] = integer(value, WORKSHOP_RULES.maxLevel);
     }
   } catch { /* Private browsing and unavailable storage keep a session-only bank. */ }
   function save() { try { storage?.setItem(STORAGE_KEY, JSON.stringify({version: 1, ...progress})); } catch {} }
@@ -25,7 +25,7 @@ export function createWeaponWorkshop({definitions, document, adapter, location, 
     const a = player.position, b = resident.model.position;
     return Math.hypot(a.x - b.x, a.z - b.z) <= WORKSHOP_RULES.range && Math.abs(a.y - b.y) < 4;
   }
-  const eligible = () => byId.get(adapter.current())?.faction === 'autobot';
+  const eligible = () => ['autobot', 'decepticon'].includes(byId.get(adapter.current())?.faction);
   const available = () => nearby() && adapter.workshopAvailable?.() !== false;
   function refresh() {
     const id = adapter.current(), definition = byId.get(id), rank = level(id), base = adapter.damageFor?.(id) || 150;
@@ -36,7 +36,8 @@ export function createWeaponWorkshop({definitions, document, adapter, location, 
     put('weapon-shop-tokens', progress.tokens);
     put('weapon-shop-damage', damageFor(id, base));
     put('weapon-shop-next', rank === WORKSHOP_RULES.maxLevel ? 'MAXIMUM LEVEL' : damageFor(id, base) + ' → ' + Math.round(base * (1 + (rank + 1) * WORKSHOP_RULES.damagePerLevel)) + ' damage');
-    const reason = !eligible() ? 'Dr. Vale upgrades Autobot weapons for defending the neighborhood.' : !available() ? 'Return to Dr. Vale at Whitehaven Estate.' : rank >= WORKSHOP_RULES.maxLevel ? 'This weapon is fully upgraded.' : !progress.tokens ? 'Personally defeat a Decepticon to earn an upgrade token.' : 'One token adds 10% of this weapon’s original damage.';
+    const opponent = definition?.faction === 'decepticon' ? 'an Autobot' : 'a Decepticon';
+    const reason = !eligible() ? 'Choose a Transformer to upgrade their weapon.' : !available() ? 'Return to Dr. Vale at Whitehaven Estate.' : rank >= WORKSHOP_RULES.maxLevel ? 'This weapon is fully upgraded.' : !progress.tokens ? 'Personally defeat ' + opponent + ' to earn an upgrade token.' : 'One token adds 10% of this weapon’s original damage.';
     put('weapon-shop-status', reason);
     const buy = el('weapon-shop-upgrade');
     if (buy) { buy.disabled = !eligible() || !available() || rank >= WORKSHOP_RULES.maxLevel || progress.tokens < WORKSHOP_RULES.cost; buy.textContent = rank >= WORKSHOP_RULES.maxLevel ? 'FULLY UPGRADED' : 'UPGRADE WEAPON · 1 TOKEN'; }
@@ -63,7 +64,7 @@ export function createWeaponWorkshop({definitions, document, adapter, location, 
   }
   function creditDefeat(victim, attacker) {
     const enemy = byId.get(victim), shooter = byId.get(attacker);
-    if (credited.has(victim) || enemy?.faction !== 'decepticon' || enemy.members || attacker !== adapter.current() || shooter?.faction !== 'autobot') return false;
+    if (credited.has(victim) || !['autobot', 'decepticon'].includes(shooter?.faction) || enemy?.faction !== (shooter.faction === 'autobot' ? 'decepticon' : 'autobot') || enemy.members || attacker !== adapter.current()) return false;
     credited.add(victim); progress.tokens++; progress.defeats++;
     record({event: 'bounty', victim, attacker}); save();
     adapter.notice?.('+1 weapon upgrade token · Visit Dr. Vale at the white mansion in Willowbrook.');

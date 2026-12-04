@@ -1,8 +1,8 @@
 # Willowbrook neighborhood and weapon upgrades
 
-Eastgate City now connects to Willowbrook Avenue, with small and large houses, sidewalks, walking residents and a large white mansion at the end. Visit Dr. Vale outside the mansion and press E to exchange player-earned Decepticon defeat tokens for upgrades to the current Autobot's weapon. HIT/MISS messages use actual shot results near the top center of the screen.
+Eastgate City now connects to Willowbrook Avenue, with small and large houses, sidewalks, walking residents and a large white mansion at the end. Visit Dr. Vale outside the mansion and press E to exchange player-earned enemy defeat tokens for upgrades to the current Transformer's weapon. HIT/MISS messages use actual shot results near the top center of the screen.
 
-Use the source launch commands below to play. To make an offline copy, run `node scripts/package-review.mjs`, then open the generated `release/Transformers-Willowbrook.html` without a server. One player-controlled Decepticon defeat earns one token; one upgrade adds 10% of the weapon's original damage, up to ten levels. See [the Willowbrook guide](docs/willowbrook.md) for the route, controls, rules and checks.
+Use the source launch commands below to play. To make an offline copy, run `node scripts/package-review.mjs`, then open the generated `release/Transformers-Willowbrook.html` without a server. Autobots earn one token per Decepticon defeated; Decepticons earn one per Autobot defeated; one upgrade adds 10% of the weapon's original damage, up to ten levels. See [the Willowbrook guide](docs/willowbrook.md) for the route, controls, rules and checks.
 
 # Enemy island patrols
 

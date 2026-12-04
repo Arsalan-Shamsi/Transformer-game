@@ -10,19 +10,19 @@ Twenty-four new residents walk on the sidewalks with animated arms and legs. A s
 
 ## Bounties and upgrades
 
-- Each Decepticon personally defeated by the controlled Autobot earns **one upgrade token**. Hits without a defeat, companion defeats, civilians and friendly units do not earn tokens.
+- Each Decepticon personally defeated by the controlled Autobot earns **one upgrade token**. Controlled Decepticons earn the same reward for personally defeating Autobots. Hits without a defeat, companion defeats, civilians and friendly units do not earn tokens.
 - Each victim is rewarded once per battle. When a combiner breaks, only the destroyed individual components earn credit; its combined shell does not grant a second reward.
-- Tokens form a shared player bank. At the mansion, spend **one token** to improve the current Autobot's weapon by **10% of its original damage**. Up to ten levels give a maximum 100% increase.
+- Tokens form a shared player bank. At the mansion, spend **one token** to improve the current Transformer's weapon by **10% of its original damage**. Up to ten levels give a maximum 100% increase.
 - Weapon levels stay with their individual Transformer. For example, Optimus's first upgrade raises his shot damage from 200 to 220 while Bumblebee's unmodified pistol remains at 75. Robot weapons, armed alternate modes and Omega's cannon use the same multiplier.
 - Bank and weapon levels persist across switching, roster changes and new battles, and save in this browser when local storage is available. Private or restricted storage falls back to the current session. This is separate from Energon inventory and base credits.
-- The shop displays the current weapon, rank, damage, token bank and next damage value. It requires proximity to the resident, checks the balance before every purchase and stops spending at maximum rank. Decepticon-controlled characters can read the shop but its upgrades are Autobot defense contracts.
+- The shop displays the current weapon, rank, damage, token bank and next damage value. It requires proximity to the resident, checks the balance before every purchase and stops spending at maximum rank. Both factions use the same workshop, token cost, damage increase and level cap. NPCs do not purchase upgrades automatically.
 - Gameplay pauses while the workshop is open. Movement, transformations, switching and firing remain blocked until **E**, **Escape** or the close button returns to play. Dr. Vale can flee danger and return to the service point, and remains available after attacks.
 
 ## Shot feedback
 
 **HIT** appears near the top center only when a fired player shot actually damages an opponent. The second line shows the target and real damage, with a token notice for a qualifying defeat. **MISS** appears when the shot is aimed near an opponent but fails to damage it, including a blocked shot. Shooting empty sky, pressing fire during cooldown, transforming and companions firing do not fabricate results. Messages fade after 1.25 seconds and never intercept input.
 
-The feedback works for both opposing factions; the bounty contract specifically rewards player-controlled Autobots defeating Decepticons. Omega's F cannon now resolves its battle shot when the visible beam fires, using the actual muzzle, barrel direction and the same target intersection for its impact and damage. His normal recoil, recharge, stowed-base restrictions and queued-shot cancellation remain intact.
+The feedback works for both opposing factions; bounties reward player-controlled Transformers defeating members of the opposing faction. Omega's F cannon now resolves its battle shot when the visible beam fires, using the actual muzzle, barrel direction and the same target intersection for its impact and damage. His normal recoil, recharge, stowed-base restrictions and queued-shot cancellation remain intact.
 
 ## Run the game
 
@@ -39,6 +39,7 @@ Then open `http://localhost:8000` or the forwarded Codespaces port. Windows can 
 ```sh
 node tests/neighborhood-world.mjs
 node tests/weapon-workshop.mjs
+node tests/decepticon-upgrades.mjs
 node tests/shot-feedback.mjs
 node tests/neighborhood-game.mjs
 node scripts/package-review.mjs
