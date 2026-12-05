@@ -1,6 +1,6 @@
 # Airport and Astrotrain railway
 
-Eastgate Airport is southeast of the mainland city. Drive south on the city's outer eastern avenue (x = 2080), then follow Airport Approach to the terminal. There is a signed passenger terminal, glass control tower, hangar, three parked civilian airliners, gates and jet bridges, apron, taxiways, runway markings and runway lights. Twenty-four additional travelers walk outside the terminal. The terminal and tower roofs support aircraft landings, and the runway is a ground landing surface. Civilian aircraft at the gates are stationary scenery in this update.
+Eastgate Airport is southeast of the mainland city. Drive south on the city's outer eastern avenue (x = 2080), then follow Airport Approach to the terminal. There is a signed passenger terminal, glass control tower, hangar, three scheduled civilian airliners, gates and jet bridges, apron, taxiways, runway markings and runway lights. Twenty-four additional travelers walk outside the terminal. The terminal and tower roofs support aircraft landings, and the runway is a ground landing surface. Aircraft taxi, take off, cruise and return; see [flight operations](airport-flights.md) for their 1,000 HP and impact behavior.
 
 Eastgate Rail Station is southwest of the city, west of Willowbrook. Drive south from the intersection at x = 1130, z = 570, following Rail Station Approach to Station Square. The clock hall has side paths to its rear concourse and covered platform, with benches, lamps, signs and sixteen walking rail passengers.
 

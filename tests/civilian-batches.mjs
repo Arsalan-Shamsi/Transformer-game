@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';
+import * as T from '../dist/vendor/three.module.min.js';
+import {createCivilianBatches} from '../dist/civilian-batches.js';
+const scene=new T.Scene(),world=new T.Group();world.position.set(25,3,-12);world.rotation.y=.4;scene.add(world);
+const geometry=new T.BoxGeometry(1,2,3),material=new T.MeshStandardMaterial({color:'#1c4175',metalness:.73,roughness:.19,emissive:'#133b57',emissiveIntensity:.6}),models=[],parts=[];
+for(let i=0;i<6;i++){const model=new T.Group(),joint=new T.Group(),part=new T.Mesh(geometry,material);model.name='Original civilian '+i;model.position.set(i*5,0,i);joint.position.set(0,2,0);part.position.set(.3,-1,.2);part.scale.set(.5,1.2,.8);part.castShadow=part.receiveShadow=true;model.add(joint);joint.add(part);world.add(model);models.push(model);parts.push(part);}
+const batches=createCivilianBatches(T,{root:world,models});assert.equal(batches.stats.sources,6);assert.equal(batches.stats.batches,1);
+const plan=batches.plans[0],matrix=new T.Matrix4(),point=new T.Vector3(.4,.2,.7),a=new T.Vector3(),b=new T.Vector3();
+let updates=0,draws=0,throwNow=false;const update=scene.updateMatrixWorld;scene.updateMatrixWorld=function(...args){updates++;return update.apply(this,args);};
+const renderer={render(s){draws++;if(s.matrixWorldAutoUpdate)s.updateMatrixWorld();assert.equal(updates,draws,'crowd batching must not add a second scene transform pass');assert(parts.every((p,i)=>plan.hide[i]?!p.visible:true));let index=0;for(let i=0;i<parts.length;i++){if(!plan.hide[i]||!plan.saved[i]||!models[i].visible||!models[i].parent)continue;plan.mesh.getMatrixAt(index++,matrix);matrix.premultiply(plan.mesh.matrixWorld);a.copy(point).applyMatrix4(parts[i].matrixWorld);b.copy(point).applyMatrix4(matrix);assert(a.distanceTo(b)<.00001,'each animated vertex keeps its original world position');const normal=new T.Vector3(.2,.7,.4).normalize();a.copy(normal).applyNormalMatrix(new T.Matrix3().getNormalMatrix(parts[i].matrixWorld));b.copy(normal).applyNormalMatrix(new T.Matrix3().getNormalMatrix(matrix));assert(a.distanceTo(b)<.000001,'animated surface normals preserve the original material lighting');}assert.equal(index,plan.mesh.count);if(throwNow)throw Error('test draw failure');}};
+batches.install(renderer,scene);
+for(let i=0;i<30;i++){for(const [j,model]of models.entries()){model.position.x+=.15;model.children[0].rotation.x=Math.sin(i*.2+j)*.4;}renderer.render(scene,null);assert(parts.every(p=>p.visible));assert(!plan.mesh.visible);assert(scene.matrixWorldAutoUpdate);}
+assert.equal(plan.mesh.material,material);assert.equal(plan.mesh.geometry,geometry);assert(plan.mesh.castShadow&&plan.mesh.receiveShadow);
+models[0].visible=false;renderer.render(scene,null);assert.equal(plan.mesh.count,5);models[0].visible=true;
+const changed=new T.MeshStandardMaterial({color:'#ffb700'});parts[1].material=changed;renderer.render(scene,null);assert.equal(plan.mesh.count,5);assert(parts[1].visible,'a changed material falls back to its original mesh');parts[1].material=material;
+models[3].scale.set(2,1,1);models[3].children[0].rotation.y=.5;renderer.render(scene,null);assert.equal(plan.mesh.count,5,'sheared normals fall back to their exact original draw');assert(parts[3].visible);models[3].scale.set(1,1,1);models[3].children[0].rotation.y=0;
+models[2].removeFromParent();renderer.render(scene,null);assert.equal(plan.mesh.count,5,'removed civilians cannot leave ghost instances');world.add(models[2]);
+throwNow=true;assert.throws(()=>renderer.render(scene,null),/test draw failure/);assert(parts.every(p=>p.visible));assert(!plan.mesh.visible);assert(scene.matrixWorldAutoUpdate);
+let disposal=0;geometry.addEventListener('dispose',()=>disposal++);material.addEventListener('dispose',()=>disposal++);batches.dispose();assert.equal(disposal,0);
+console.log('PASS: animated crowd instances retain original geometry, material, normals, shadows and exact movement; one scene-matrix pass; visibility/removal/material changes and draw errors restore correctly.');

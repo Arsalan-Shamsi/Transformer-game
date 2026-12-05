@@ -42,7 +42,9 @@ export function createAlternateWeapons(T,{definitions,models,partsFor,getForm,re
     const r=resolve(id),e=r.entry,mode=e?.modes.get(r.form);if(!e||!mode||!canFire(id))return null;
     restoreEntry(e);const {profile}=mode,model=e.model;
     for(const value of e.modes.values())value.group.visible=false;mode.group.visible=true;
-    model.updateWorldMatrix(true,true);
+    // Aiming needs the model matrix; render and muzzle queries update their
+    // own descendants. Do not traverse every folded panel and finger here.
+    model.updateWorldMatrix(true,false);
     if((r.holder||profile.kind==='gun')&&target){
       save(e,model);const p=model.parent.worldToLocal(target.clone()),direction=p.sub(model.position).normalize();model.quaternion.setFromUnitVectors(forward,direction);model.updateWorldMatrix(false,true);
     }
@@ -64,11 +66,11 @@ export function createAlternateWeapons(T,{definitions,models,partsFor,getForm,re
       if(m.omega){save(e,m.axisObject);m.axisObject.quaternion.copy(rotation).multiply(new T.Quaternion().setFromUnitVectors(up,forward));m.axisObject.position.add(back);}
       m.flash.visible=e.until>time;m.flash.scale.setScalar(.7+recoil*1.5);
     }
-    model.updateWorldMatrix(true,true);mode.group.userData.recoil=recoil;mode.group.userData.aiming=!!target;return mode;
+    model.updateWorldMatrix(true,false);mode.group.userData.recoil=recoil;mode.group.userData.aiming=!!target;return mode;
   }
-  function update(dt,actors){
+  function update(dt,actors,{includeHidden=false}={}){
     time+=Math.max(0,dt);for(const e of entries.values())for(const m of e.modes.values()){m.group.visible=false;for(const s of m.mounts)s.flash.visible=false;}
-    for(const {id}of actors){const root=rootFor(id);if(!root?.visible||!models[id]?.visible)continue;const r=resolve(id);if(!canFire(id))continue;pose(id,r.entry.aimUntil>time?r.entry.target:null);}
+    for(const {id}of actors){const root=rootFor(id)||(includeHidden?models[id]?.parent:null);if(!root||!includeHidden&&(!root.visible||!models[id]?.visible))continue;const r=resolve(id);if(!includeHidden&&models[id].userData.lodDetailed===false&&(r.entry?.aimUntil||0)<=time)continue;if(!canFire(id))continue;pose(id,r.entry.aimUntil>time?r.entry.target:null);}
   }
   function aim(id,target){const {entry:e}=resolve(id);if(!e||!canFire(id))return false;e.target=target.clone();e.aimUntil=time+.18;lodFor?.(id)?.restore();return true;}
   function shot(id,target=null){

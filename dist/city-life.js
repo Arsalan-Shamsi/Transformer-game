@@ -1,5 +1,5 @@
 // Civilian routes use the street grid and crossings; they never target characters.
-export function createCityLife(T,{root,layout,random,signals,headlights,tailLights,canvasTexture,neighborhoodRoot,shopping,transport}){
+export function createCityLife(T,{root,layout,random,signals,headlights,tailLights,canvasTexture,neighborhoodRoot,shopping,transport,spatialQueries=true}){
   const {xs,zs}=layout.city,cars=[],people=[],junctions=xs.flatMap(x=>zs.map(z=>({x,z}))),axisX=new T.Vector3(1,0,0);
   if(shopping)junctions.push(...shopping.junctions);
   const dark=new T.MeshStandardMaterial({color:'#202b32',roughness:.82}),glass=new T.MeshStandardMaterial({color:'#4e7180',metalness:.35,roughness:.24}),silver=new T.MeshStandardMaterial({color:'#bfc8cb',metalness:.6,roughness:.3});
@@ -100,6 +100,18 @@ export function createCityLife(T,{root,layout,random,signals,headlights,tailLigh
     right.negate();car.model.position.copy(p).addScaledVector(right,4.5);car.model.position.y=.11;car.model.rotation.y=Math.atan2(dir.x,dir.z);
   }
   for(const car of cars)placeCar(car);
+  // Broad-phase queries only discard impossible interactions; the existing
+  // braking, crossing and walking equations still run for every nearby pair.
+  function trafficIndex(){
+    const cells=new Map(),locations=new WeakMap(),result=[],size=48;
+    const cellFor=p=>{const key=Math.floor(p.x/size)+','+Math.floor(p.z/size);let cell=cells.get(key);if(!cell){cell=[];cells.set(key,cell);}return cell;};
+    return{
+      rebuild(items){for(const cell of cells.values())cell.length=0;for(const item of items){const cell=cellFor(item.model.position);cell.push(item);locations.set(item,cell);}},
+      moved(item){const previous=locations.get(item),next=cellFor(item.model.position);if(previous===next)return;if(previous){const index=previous.indexOf(item);if(index>=0)previous.splice(index,1);}next.push(item);locations.set(item,next);},
+      near(p,radius){result.length=0;for(let x=Math.floor((p.x-radius)/size);x<=Math.floor((p.x+radius)/size);x++)for(let z=Math.floor((p.z-radius)/size);z<=Math.floor((p.z+radius)/size);z++){const cell=cells.get(x+','+z);if(cell)for(const item of cell)result.push(item);}return result;}
+    };
+  }
+  const carIndex=trafficIndex(),personIndex=trafficIndex();
   function update(dt,elapsed,playerPosition,playerRadius=4,otherActors=[]){
     const state=signalState(elapsed),actors=[{position:playerPosition,radius:playerRadius},...otherActors];
     for(const signal of signals){const active=signal.axis==='ew'?state.ew:state.ns;for(const [color,mesh]of Object.entries(signal.bulbs))mesh.material=color===active?signal.materials[color]:signal.off;}
@@ -111,19 +123,20 @@ export function createCityLife(T,{root,layout,random,signals,headlights,tailLigh
       const route=person.route,a=route.points[person.segment],b=route.points[(person.segment+1)%4],length=Math.hypot(b[0]-a[0],b[1]-a[1]),dx=(b[0]-a[0])/length,dz=(b[1]-a[1])/length;
       // A short walk-start window leaves time to finish the 34 m crossing.
       const crossingOK=!route.crossing||(Math.abs(dx)>.5?state.phase<7:state.phase>=38&&state.phase<45);
-      const nearPlayer=actors.some(a=>Math.hypot(person.model.position.x-a.position.x,person.model.position.z-a.position.z)<a.radius+2);
+      const nearPlayer=actors.some(a=>{const dx=person.model.position.x-a.position.x,dz=person.model.position.z-a.position.z,r=a.radius+2;return Math.abs(dx)<r&&Math.abs(dz)<r&&Math.hypot(dx,dz)<r;});
       person.waiting=(person.t<.04&&!crossingOK)||nearPlayer;
       if(!person.waiting){person.t+=person.speed*dt/length;person.phase+=person.speed*dt*5.5;if(person.t>=1){person.t=0;person.segment=(person.segment+1)%4;}}
       const nextA=route.points[person.segment],nextB=route.points[(person.segment+1)%4];person.model.position.set(nextA[0]+(nextB[0]-nextA[0])*person.t,.22,nextA[1]+(nextB[1]-nextA[1])*person.t);person.model.rotation.y=Math.atan2(nextB[0]-nextA[0],nextB[1]-nextA[1]);
       for(const limb of person.limbs)limb.joint.rotation.x=person.waiting?0:Math.sin(person.phase+(limb.side>0?Math.PI:0))*(limb.arm?-.28:.4);
     }
+    if(spatialQueries){carIndex.rebuild(cars);personIndex.rebuild(people);}
     for(const car of cars){
       car.route.curve.getTangentAt(car.u,dir);let desired=car.cruise;
       for(const j of junctions){const dx=j.x-car.model.position.x,dz=j.z-car.model.position.z,along=dx*dir.x+dz*dir.z,across=Math.abs(dx*dir.z-dz*dir.x);if(along>10&&along<48&&across<11){const axis=Math.abs(dir.x)>Math.abs(dir.z)?'ew':'ns';if(state[axis]!=='green')desired=Math.min(desired,Math.max(0,(along-18)*1.5));}}
-      for(const other of cars)if(other!==car){delta.subVectors(other.model.position,car.model.position);const along=delta.dot(dir),across=Math.abs(delta.x*dir.z-delta.z*dir.x);if(along>0&&along<25&&across<3.1)desired=Math.min(desired,Math.max(0,(along-(car.length+other.length)*.5-3)*1.5));}
+      for(const other of spatialQueries?carIndex.near(car.model.position,26):cars)if(other!==car){delta.subVectors(other.model.position,car.model.position);const along=delta.dot(dir),across=Math.abs(delta.x*dir.z-delta.z*dir.x);if(along>0&&along<25&&across<3.1)desired=Math.min(desired,Math.max(0,(along-(car.length+other.length)*.5-3)*1.5));}
       let along,across;for(const actor of actors){delta.subVectors(actor.position,car.model.position);along=delta.dot(dir);across=Math.abs(delta.x*dir.z-delta.z*dir.x);if(along>-3&&along<actor.radius+32&&across<actor.radius+2)desired=Math.min(desired,Math.max(0,(along-actor.radius-5)*1.4));}
-      for(const person of people){delta.subVectors(person.model.position,car.model.position);along=delta.dot(dir);across=Math.abs(delta.x*dir.z-delta.z*dir.x);if(along>0&&along<15&&across<1.8)desired=Math.min(desired,Math.max(0,(along-4)*1.5));}
-      car.speed+=(desired-car.speed)*(1-Math.exp(-(desired<car.speed?5:1.5)*dt));const distance=car.speed*dt;car.u=(car.u+distance/car.route.length)%1;car.distance+=distance;placeCar(car);
+      for(const person of spatialQueries?personIndex.near(car.model.position,16):people){delta.subVectors(person.model.position,car.model.position);along=delta.dot(dir);across=Math.abs(delta.x*dir.z-delta.z*dir.x);if(along>0&&along<15&&across<1.8)desired=Math.min(desired,Math.max(0,(along-4)*1.5));}
+      car.speed+=(desired-car.speed)*(1-Math.exp(-(desired<car.speed?5:1.5)*dt));const distance=car.speed*dt;car.u=(car.u+distance/car.route.length)%1;car.distance+=distance;placeCar(car);if(spatialQueries)carIndex.moved(car);
       for(const wheel of car.wheels)wheel.quaternion.setFromAxisAngle(axisX,car.distance/.36);
     }
     return state;

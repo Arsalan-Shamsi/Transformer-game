@@ -1,0 +1,53 @@
+{
+  "objects": {
+    "equal": true,
+    "before_sha256": "63c2a33e3f12f7aa9ef81b224c093385d994d6991bb117263685fca3937d3a61",
+    "after_sha256": "63c2a33e3f12f7aa9ef81b224c093385d994d6991bb117263685fca3937d3a61"
+  },
+  "camera": {
+    "equal": true,
+    "before_sha256": "f65a0782dc873e3a7adea40da1df11c848601191743c06402b6dd9a35569823f",
+    "after_sha256": "f65a0782dc873e3a7adea40da1df11c848601191743c06402b6dd9a35569823f"
+  },
+  "background": {
+    "equal": true,
+    "before_sha256": "f7d98497d9cd3c45658b54939a66aa29bf38d30cbaf840de902b3f8add0e85eb",
+    "after_sha256": "f7d98497d9cd3c45658b54939a66aa29bf38d30cbaf840de902b3f8add0e85eb"
+  },
+  "fog": {
+    "equal": true,
+    "before_sha256": "20d4159532467f5b267313d42b0809cbf5c9a78c8294dc61632b439b7a2ff125",
+    "after_sha256": "20d4159532467f5b267313d42b0809cbf5c9a78c8294dc61632b439b7a2ff125"
+  },
+  "hours": {
+    "equal": true,
+    "before_sha256": "0936345ca880b6a698bff9dbf2898266427e79538557f36b99da10a192479b6a",
+    "after_sha256": "0936345ca880b6a698bff9dbf2898266427e79538557f36b99da10a192479b6a"
+  },
+  "ui": {
+    "equal": true,
+    "before_sha256": "ede5fa3fbdfd916a5bbca5b7222936b53402cb54327e231e54ce24acdc99981e",
+    "after_sha256": "ede5fa3fbdfd916a5bbca5b7222936b53402cb54327e231e54ce24acdc99981e"
+  },
+  "visible_render_objects": 21225,
+  "hud_elements": 1014,
+  "scenery_batching": {
+    "sources": 1238,
+    "batches": 148,
+    "savedDraws": 1090
+  },
+  "civilian_batching": {
+    "sources": 6085,
+    "batches": 30,
+    "savedDraws": 6055,
+    "visibleInstances": 6085
+  },
+  "quality": {
+    "pixelRatio": 1,
+    "changes": 0,
+    "detailNear": 115,
+    "detailFar": 115,
+    "qualityLocked": true
+  },
+  "verification": "Scene data and UI comparison in Node, plus instance geometry/material/normal parity tests. No pixel screenshot or GPU FPS comparison was available."
+}

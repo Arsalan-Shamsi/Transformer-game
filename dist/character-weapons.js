@@ -28,13 +28,18 @@ export function createCharacterWeapons(T,{definitions,models,partsFor,getForm,re
   function rotate(mesh,pivot,axis,angle){q.setFromAxisAngle(axis,angle);mesh.position.sub(pivot).applyQuaternion(q).add(pivot);mesh.quaternion.premultiply(q);}
   function fire(id,target){if(alternate.canFire(id)){alternate.fire(id,target);if(!alternate.held(id))return;}const e=entries.get(id);if(!e)return;e.until=time+.22;e.aimUntil=time+1.4;e.target=target.clone();e.amplitude=1;lodFor?.(id)?.restore();}
   function aim(id,target){if(alternate.canFire(id)){alternate.aim(id,target);if(!alternate.held(id))return;}const e=entries.get(id);if(e){e.aimUntil=time+.15;e.target=target.clone();lodFor?.(id)?.restore();}}
-  function update(dt,actors){time+=dt;alternate.update(dt,actors);
+  function update(dt,actors,{includeHidden=false}={}){time+=dt;alternate.update(dt,actors,{includeHidden});
     for(const e of entries.values()){e.group.visible=false;for(const h of e.fingerHands)h.group.visible=false;}
-    for(const {id,moving=0,phase=0}of actors){const e=entries.get(id),root=rootFor(id);if(!e||!root||!root.visible||!models[id].visible)continue;
+    for(const {id,moving=0,phase=0}of actors){const e=entries.get(id),root=rootFor(id)||(includeHidden?models[id]?.parent:null);if(!e||!root||!includeHidden&&(!root.visible||!models[id].visible))continue;
+      if(!includeHidden&&models[id].userData.lodDetailed===false&&e.aimUntil<=time)continue;
       if(alternate.canFire(id)&&!alternate.held(id))continue;
       const robot=getForm(id)===0||!!e.def.members&&getForm(id)===3,beast=getForm(id)===5||['ravage','laserbeak','buzzsaw'].includes(id)&&getForm(id)!==3;
       if(!ready(id)||!robot&&!beast)continue;e.group.visible=true;const parts=partsFor(id)||[],armed=e.aimUntil>time,recoil=e.until>time?Math.sin(Math.min(1,(.22-(e.until-time))/.22)*Math.PI):0;
-      const native=parts.filter(p=>!p.g1Retired).map(p=>({p,at:p.poses?.[0]?.p||p.r?.p||p.r||p.mesh.position}));
+      if(e.partSource!==parts){
+        e.partSource=parts;e.native=parts.filter(p=>!p.g1Retired).map(p=>({p,at:p.poses?.[0]?.p||p.r?.p||p.r||p.mesh.position}));
+        e.arms={leftArm:e.native.filter(x=>x.p.limb==='leftArm').sort((a,b)=>a.at.y-b.at.y),rightArm:e.native.filter(x=>x.p.limb==='rightArm').sort((a,b)=>a.at.y-b.at.y)};
+      }
+      const native=e.native;
       const joints=models[id].userData.g1Joints,armY=native.filter(x=>x.p.limb?.endsWith('Arm')).map(x=>x.at.y),shoulderY=joints?.shoulder??(native.find(x=>x.p.shoulderY)?.p.shoulderY||(armY.length?Math.max(...armY)-.25:4.5));
       const aimYaw=armed&&e.target?Math.atan2(Math.sin(Math.atan2(e.target.x-root.position.x,e.target.z-root.position.z)-root.rotation.y),Math.cos(Math.atan2(e.target.x-root.position.x,e.target.z-root.position.z)-root.rotation.y)):Math.sin(time*.45+id.length)*.04;
       const aimPitch=armed&&e.target?-Math.atan2(e.target.y-root.position.y-shoulderY*models[id].scale.y,Math.hypot(e.target.x-root.position.x,e.target.z-root.position.z)):0;
@@ -49,11 +54,11 @@ export function createCharacterWeapons(T,{definitions,models,partsFor,getForm,re
         else if(at.y>(joints?joints.waist-.2:3)&&at.y<(joints?.neck??5.25))rotate(p.mesh,new T.Vector3(0,joints?.waist??3.2,0),axisY,armed?Math.max(-.2,Math.min(.2,aimYaw*.2)):Math.sin(phase)*.025*Math.min(1,moving/6));
       }
       if(id==='omega'){const claw=parts.find(p=>p.mesh.name==='Omega Supreme claw')?.mesh;for(const finger of claw?.children.filter(o=>o.isGroup)||[]){save(finger);finger.rotateX(armed?.15:Math.sin(time*1.2)*.035);}}
-      const side=e.profile.kind==='left'?-1:1,hand=e.def.members?null:native.filter(x=>x.p.limb===(side<0?'leftArm':'rightArm')).sort((a,b)=>a.at.y-b.at.y)[0]?.p.mesh;
-      for(const h of e.fingerHands){const source=e.def.members?handFor?.(id,h.side):native.filter(x=>x.p.limb===(h.side<0?'leftArm':'rightArm')).sort((a,b)=>a.at.y-b.at.y)[0]?.p.mesh;if(!source)continue;h.group.visible=robot;if(source.parent===models[id]){h.group.position.copy(source.position);h.group.quaternion.copy(source.quaternion);}else{source.updateWorldMatrix(true,false);models[id].updateWorldMatrix(true,false);h.group.position.copy(models[id].worldToLocal(source.getWorldPosition(new T.Vector3())));h.group.quaternion.copy(models[id].getWorldQuaternion(new T.Quaternion()).invert().multiply(source.getWorldQuaternion(new T.Quaternion())));}const grip=(armed||h.side===side)?.95:.25+Math.sin(time*1.2)*.08;for(const f of h.fingers){f.knuckle.rotation.x=grip*(f.thumb?.7:1)+recoil*.06;f.tip.rotation.x=grip*.85+recoil*.3;}}
+      const side=e.profile.kind==='left'?-1:1,hand=e.def.members?null:e.arms[side<0?'leftArm':'rightArm'][0]?.p.mesh;
+      for(const h of e.fingerHands){const source=e.def.members?handFor?.(id,h.side):e.arms[h.side<0?'leftArm':'rightArm'][0]?.p.mesh;if(!source)continue;h.group.visible=robot;if(source.parent===models[id]){h.group.position.copy(source.position);h.group.quaternion.copy(source.quaternion);}else{source.updateWorldMatrix(true,false);models[id].updateWorldMatrix(true,false);h.group.position.copy(models[id].worldToLocal(source.getWorldPosition(new T.Vector3())));h.group.quaternion.copy(models[id].getWorldQuaternion(new T.Quaternion()).invert().multiply(source.getWorldQuaternion(new T.Quaternion())));}const grip=(armed||h.side===side)?.95:.25+Math.sin(time*1.2)*.08;for(const f of h.fingers){f.knuckle.rotation.x=grip*(f.thumb?.7:1)+recoil*.06;f.tip.rotation.x=grip*.85+recoil*.3;}}
       for(const [i,m]of e.mounts.entries()){
         if(e.profile.kind==='native'&&nativeMuzzle?.(id)){const source=nativeMuzzle(id);source.updateWorldMatrix(true,false);models[id].updateWorldMatrix(true,false);m.gun.position.copy(models[id].worldToLocal(source.getWorldPosition(new T.Vector3())));m.gun.quaternion.identity();}
-        else if(e.profile.kind==='twin'&&robot){const arm=native.filter(x=>x.p.limb===(i?'rightArm':'leftArm')).sort((a,b)=>a.at.y-b.at.y)[1]?.p.mesh;if(arm){m.gun.position.copy(arm.position);m.gun.quaternion.copy(arm.quaternion);m.gun.rotateX(Math.PI/2);}else{m.gun.position.set(i?1.55:-1.55,3.6,.65);m.gun.quaternion.identity();}}
+        else if(e.profile.kind==='twin'&&robot){const arm=e.arms[i?'rightArm':'leftArm'][1]?.p.mesh;if(arm){m.gun.position.copy(arm.position);m.gun.quaternion.copy(arm.quaternion);m.gun.rotateX(Math.PI/2);}else{m.gun.position.set(i?1.55:-1.55,3.6,.65);m.gun.quaternion.identity();}}
         else if(beast){m.gun.position.set(i?1.55:-1.55,1.7,-.2);m.gun.quaternion.identity();}
         else if(hand){m.gun.position.copy(hand.position);m.gun.quaternion.copy(hand.quaternion);m.gun.rotateX(Math.PI/2);if(e.profile.kind==='arm'||e.profile.kind==='left')m.gun.position.y+=.55;}
         else if(handFor?.(id)){const socket=handFor(id);socket.updateWorldMatrix(true,false);models[id].updateWorldMatrix(true,false);m.gun.position.copy(models[id].worldToLocal(socket.getWorldPosition(new T.Vector3())));m.gun.quaternion.copy(models[id].getWorldQuaternion(new T.Quaternion()).invert().multiply(socket.getWorldQuaternion(new T.Quaternion())));m.gun.rotateX(Math.PI/2);}

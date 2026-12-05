@@ -1,3 +1,6 @@
+import {createCivilianBatches} from './civilian-batches.js';
+import {createSceneryBatches} from './scenery-batches.js';
+import {freezeWorldMatrices} from './render-performance.js';
 import {createOceanWorld} from './ocean-world.js';
 import {createObstacleIndex} from './world-layout.js';
 import {createCityLife} from './city-life.js';
@@ -109,6 +112,8 @@ export function createExpandedWorld(T,{scene,layout,colliders,laserSurfaces,canv
     if(layout.inCity(x,z)||layout.inNeighborhood?.(x,z)||layout.inShopping?.(x,z)||layout.inTransport?.(x,z))for(const o of obstacles.nearby(x,z,2)){if(o.kind!=='building'||o.walkableRoof===false||Math.abs(x-o.x)>o.hx+.6-padding||Math.abs(z-o.z)>o.hz+.6-padding)continue;const y=layout.height(o.x,o.z)+o.height+.455;if(y<=ceiling+.08&&y>result.y)result={kind:'roof',y,roof:o};}
     return baseSupport?.(x,z,ceiling,padding,result)||result;
   }
+  transport.flights.setSurfaceSampler((x,z)=>surfaceAt(x,z,Infinity,0));
+  transport.flights.setBridgeSurfaces(sea.bridge);
   function flightFloor(x,z,cruise=220){let floor=Math.max(layout.height(x,z),layout.isWater(x,z)?layout.seaLevel:-Infinity)+cruise;for(const o of obstacles.nearby(x,z,14))floor=Math.max(floor,layout.height(o.x,o.z)+(o.height||0)+45);if(baseSupport)floor=Math.max(floor,baseSupport(x,z,Infinity,.8,{kind:'terrain',y:layout.height(x,z)}).y+70);const r=Math.hypot(x,z);if(r>385&&r<780)floor=Math.max(floor,325);return floor;}
   function mountainContact(position,padding=1,altitude=0){
     const r=Math.hypot(position.x,position.z);if(r<420-padding||r>740+padding||altitude>270)return false;
@@ -124,7 +129,7 @@ export function createExpandedWorld(T,{scene,layout,colliders,laserSurfaces,canv
     if(safe){position.x=safe.x;position.z=safe.z;position.y=Math.max(position.y,layout.height(safe.x,safe.z));}
     return true;
   }
-  function resolve(position,padding=1,altitude=0){const shoreline=resolveShoreline(position);const hit=obstacles.resolve(position,padding,altitude),mountain=mountainContact(position,padding,altitude),train=transport.rail.resolve(position,padding);return hit||mountain||shoreline||train;}
+  function resolve(position,padding=1,altitude=0){const shoreline=resolveShoreline(position);const hit=obstacles.resolve(position,padding,altitude),mountain=mountainContact(position,padding,altitude),train=transport.rail.resolve(position,padding),plane=transport.flights.resolve(position,padding);return hit||mountain||shoreline||train||plane;}
   const pool=Array.from({length:8},()=>{const light=new T.PointLight('#ffe2a0',0,78,2);light.name='Nearby street light';root.add(light);return light;});
   let lightTimer=1,nearest=[];
   function update(dt,elapsed,position,radius,night,otherActors=[]){
@@ -136,7 +141,11 @@ export function createExpandedWorld(T,{scene,layout,colliders,laserSurfaces,canv
     lightTimer+=dt;if(lightTimer>.5){lightTimer=0;nearest=lamps.map(l=>({l,d:(l.x-position.x)**2+(l.z-position.z)**2})).sort((a,b)=>a.d-b.d).slice(0,pool.length);}
     for(const [i,l]of pool.entries()){const item=nearest[i];if(!item){l.intensity=0;continue;}l.position.set(item.l.x,item.l.y,item.l.z);l.distance=item.l.always?110:52;l.intensity=item.l.always?2000:night*140;}
   }
-  return{root,groups,sea,life,neighborhood,shopping,transport,lamps,signals,labels,buildings:buildingRecords,forestTrees:treeRecords,roadMeshes,guardrails,clearance,obstacles,resolve,resolveShoreline,avoid:obstacles.avoid,update,surfaceAt,flightFloor,setBaseSupport(fn){baseSupport=fn;}};
+  const dynamicRoots=[...life.cars.map(c=>c.model),...life.people.map(p=>p.model),...fountains,neighborhood.marker,transport.flights.root,...transport.aircraft,...transport.rail.trains.flatMap(t=>t.cars.map(c=>c.model)),...pool];
+  const renderOptimization=freezeWorldMatrices(root,dynamicRoots);
+  const sceneryBatches=createSceneryBatches(T,{root,dynamicRoots:[...dynamicRoots,...signals.flatMap(signal=>Object.values(signal.bulbs)),...transport.crossings.flatMap(c=>c.signals)]});
+  const civilianBatches=createCivilianBatches(T,{root,models:[...life.cars.map(c=>c.model),...life.people.map(p=>p.model)]});
+  return{root,renderOptimization,sceneryBatches,civilianBatches,groups,sea,life,neighborhood,shopping,transport,lamps,signals,labels,buildings:buildingRecords,forestTrees:treeRecords,roadMeshes,guardrails,clearance,obstacles,resolve,resolveShoreline,avoid:obstacles.avoid,update,surfaceAt,flightFloor,setBaseSupport(fn){baseSupport=fn;}};
 
   function buildCity(){
     const city=groups['Eastgate City'],{xs,zs}=layout.city;

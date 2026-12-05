@@ -1,0 +1,389 @@
+{
+  "method": "640 frames per direction, identical input sequence, sequential runs without profiler, original resolution/detail unchanged; full player/follower position, velocity and gait trajectory hashes compare byte-for-byte. Node logic/matrix renderer stub; not GPU FPS. Timings are approximate single-run samples.",
+  "summary": [
+    {
+      "direction": "north",
+      "trajectory_matches": true,
+      "before_median_ms": 17.94,
+      "after_median_ms": 14.56,
+      "before_p95_ms": 25.56,
+      "after_p95_ms": 22.46,
+      "before_max_ms": 40.78,
+      "after_max_ms": 66.8
+    },
+    {
+      "direction": "south",
+      "trajectory_matches": true,
+      "before_median_ms": 16.27,
+      "after_median_ms": 12.4,
+      "before_p95_ms": 17.62,
+      "after_p95_ms": 14.12,
+      "before_max_ms": 25.57,
+      "after_max_ms": 23.14
+    },
+    {
+      "direction": "east",
+      "trajectory_matches": true,
+      "before_median_ms": 16.45,
+      "after_median_ms": 13.0,
+      "before_p95_ms": 19.44,
+      "after_p95_ms": 15.98,
+      "before_max_ms": 28.6,
+      "after_max_ms": 24.41
+    },
+    {
+      "direction": "west",
+      "trajectory_matches": true,
+      "before_median_ms": 16.5,
+      "after_median_ms": 12.82,
+      "before_p95_ms": 18.98,
+      "after_p95_ms": 15.03,
+      "before_max_ms": 33.39,
+      "after_max_ms": 18.07
+    }
+  ],
+  "reference": [
+    {
+      "direction": "north",
+      "trajectorySha256": "a952ac2d2c23f3da7141bd66840584cfdbde433ec15e2d02806c303994107a97",
+      "start": [
+        0,
+        0,
+        0
+      ],
+      "end": [
+        -0.21469244844549742,
+        0.44244749703014463,
+        -134.8130067185753
+      ],
+      "median": 17.94305499999973,
+      "p95": 25.564989000000423,
+      "max": 40.780816000000414,
+      "road": {
+        "nearestCalls": 6706,
+        "nearestMs": 42.26124700010769,
+        "pathCalls": 81,
+        "pathMs": 7.923203000000285,
+        "testedEdges": 232502,
+        "fallbacks": 0
+      },
+      "stages": {
+        "world.resolve": 0.13404374687410722,
+        "road.nearest": 0.06972126874977676,
+        "minds.prepare": 0.06144614374995285,
+        "minds.guide": 0.10044597343703003,
+        "world.avoid": 0.08703713749959548,
+        "minds.steer": 0.07556062499955943,
+        "weapons.update": 2.803113846874987,
+        "world.update": 1.3194140749999577,
+        "matrix.updateMatrixWorld": 4.580312226562467,
+        "road.record": 0.001343182812519217,
+        "road.guide": 0.020668315625056267
+      },
+      "newBakes": 0,
+      "detailChanges": 78
+    },
+    {
+      "direction": "south",
+      "trajectorySha256": "a48baf4298a1ff1529fa1370eb73c0f2c4924294c486d60b2887c3c748587695",
+      "start": [
+        0,
+        0,
+        0
+      ],
+      "end": [
+        0.24460006128213904,
+        -0.13820402461638537,
+        163.93630356298266
+      ],
+      "median": 16.268755999997666,
+      "p95": 17.623246999999537,
+      "max": 25.566659000000072,
+      "road": {
+        "nearestCalls": 640,
+        "nearestMs": 7.5788050000337535,
+        "pathCalls": 0,
+        "pathMs": 0,
+        "testedEdges": 14050,
+        "fallbacks": 0
+      },
+      "stages": {
+        "world.resolve": 0.13593989218899197,
+        "road.nearest": 0.0142064968749537,
+        "minds.prepare": 0.058618451562892915,
+        "minds.guide": 0.08410829843753617,
+        "world.avoid": 0.0813699484374979,
+        "minds.steer": 0.05217071093748018,
+        "weapons.update": 1.701806759375063,
+        "world.update": 1.3422224062500276,
+        "matrix.updateMatrixWorld": 3.5723255703124095,
+        "road.record": 0,
+        "road.guide": 0
+      },
+      "newBakes": 0,
+      "detailChanges": 2
+    },
+    {
+      "direction": "east",
+      "trajectorySha256": "cea1871eccf1472dced7d5b64ff3479c532bc2565863d4775fd15bc2d6d5a370",
+      "start": [
+        0,
+        0,
+        0
+      ],
+      "end": [
+        207.8433333333319,
+        -0.5499689939538257,
+        1.2726733644539236e-14
+      ],
+      "median": 16.454633000001195,
+      "p95": 19.436717000004137,
+      "max": 28.603186000000278,
+      "road": {
+        "nearestCalls": 9326,
+        "nearestMs": 51.25711500032048,
+        "pathCalls": 243,
+        "pathMs": 12.592658999958076,
+        "testedEdges": 306764,
+        "fallbacks": 0
+      },
+      "stages": {
+        "world.resolve": 0.12734245937465402,
+        "road.nearest": 0.08129715624992287,
+        "minds.prepare": 0.0567794218774111,
+        "minds.guide": 0.08547539375015276,
+        "world.avoid": 0.07784743906377116,
+        "minds.steer": 0.08857073593712812,
+        "weapons.update": 1.8285659734374804,
+        "world.update": 1.3378076843750137,
+        "matrix.updateMatrixWorld": 3.6718139000000973,
+        "road.record": 0.0018635531249401537,
+        "road.guide": 0.02754795624871349
+      },
+      "newBakes": 0,
+      "detailChanges": 36
+    },
+    {
+      "direction": "west",
+      "trajectorySha256": "4d253a7cc580d3aa3c9ae4cf11b8e0994c68139c1563966c6dbe12711f3ad82d",
+      "start": [
+        0,
+        0,
+        0
+      ],
+      "end": [
+        -207.8433333333319,
+        0.5499689939538257,
+        1.2726733644539236e-14
+      ],
+      "median": 16.5049199999994,
+      "p95": 18.97719400000642,
+      "max": 33.391718999999284,
+      "road": {
+        "nearestCalls": 640,
+        "nearestMs": 7.3785350000689505,
+        "pathCalls": 0,
+        "pathMs": 0,
+        "testedEdges": 16573,
+        "fallbacks": 0
+      },
+      "stages": {
+        "world.resolve": 0.16032959218551923,
+        "road.nearest": 0.013347117187606727,
+        "minds.prepare": 0.05769605781337077,
+        "minds.guide": 0.08622219374998394,
+        "world.avoid": 0.11216813593757706,
+        "minds.steer": 0.0693193453107483,
+        "weapons.update": 1.8102809781251608,
+        "world.update": 1.3951024859373433,
+        "matrix.updateMatrixWorld": 3.682360840624915,
+        "road.record": 0,
+        "road.guide": 0
+      },
+      "newBakes": 0,
+      "detailChanges": 32
+    }
+  ],
+  "optimized": [
+    {
+      "direction": "north",
+      "trajectorySha256": "a952ac2d2c23f3da7141bd66840584cfdbde433ec15e2d02806c303994107a97",
+      "neighborStats": {
+        "queries": 642900,
+        "candidates": 13225046,
+        "requeries": 20604
+      },
+      "start": [
+        0,
+        0,
+        0
+      ],
+      "end": [
+        -0.21469244844549742,
+        0.44244749703014463,
+        -134.8130067185753
+      ],
+      "median": 14.564053999998578,
+      "p95": 22.464068999999654,
+      "max": 66.80396300000211,
+      "road": {
+        "nearestCalls": 6706,
+        "nearestMs": 47.08517900001425,
+        "pathCalls": 81,
+        "pathMs": 8.707147000010082,
+        "testedEdges": 232502,
+        "fallbacks": 0
+      },
+      "stages": {
+        "world.resolve": 0.12614335312534308,
+        "road.nearest": 0.07858419218744643,
+        "minds.prepare": 0.06898830624999733,
+        "minds.guide": 0.10257836562558395,
+        "world.avoid": 0.09040313125000807,
+        "minds.steer": 0.0908320078127531,
+        "weapons.update": 0.7829421437499491,
+        "world.update": 1.3494985312499181,
+        "matrix.updateMatrixWorld": 4.742713185937475,
+        "road.record": 0.0014216250000117724,
+        "road.guide": 0.022821560937524056
+      },
+      "newBakes": 0,
+      "detailChanges": 78
+    },
+    {
+      "direction": "south",
+      "trajectorySha256": "a48baf4298a1ff1529fa1370eb73c0f2c4924294c486d60b2887c3c748587695",
+      "neighborStats": {
+        "queries": 642900,
+        "candidates": 13225046,
+        "requeries": 20604
+      },
+      "start": [
+        0,
+        0,
+        0
+      ],
+      "end": [
+        0.24460006128213904,
+        -0.13820402461638537,
+        163.93630356298266
+      ],
+      "median": 12.396805000000313,
+      "p95": 14.115757999999914,
+      "max": 23.14155899999969,
+      "road": {
+        "nearestCalls": 640,
+        "nearestMs": 6.523098999939975,
+        "pathCalls": 0,
+        "pathMs": 0,
+        "testedEdges": 14050,
+        "fallbacks": 0
+      },
+      "stages": {
+        "world.resolve": 0.11697890312522645,
+        "road.nearest": 0.013993157812546998,
+        "minds.prepare": 0.0593168953124291,
+        "minds.guide": 0.08565142656226499,
+        "world.avoid": 0.08375366406188504,
+        "minds.steer": 0.054985214063265175,
+        "weapons.update": 0.5175335750001239,
+        "world.update": 1.3320405687499715,
+        "matrix.updateMatrixWorld": 3.628434203124948,
+        "road.record": 0,
+        "road.guide": 0
+      },
+      "newBakes": 0,
+      "detailChanges": 2
+    },
+    {
+      "direction": "east",
+      "trajectorySha256": "cea1871eccf1472dced7d5b64ff3479c532bc2565863d4775fd15bc2d6d5a370",
+      "neighborStats": {
+        "queries": 642900,
+        "candidates": 13225046,
+        "requeries": 20604
+      },
+      "start": [
+        0,
+        0,
+        0
+      ],
+      "end": [
+        207.8433333333319,
+        -0.5499689939538257,
+        1.2726733644539236e-14
+      ],
+      "median": 13.004447999999684,
+      "p95": 15.976730999995198,
+      "max": 24.413891000003787,
+      "road": {
+        "nearestCalls": 9326,
+        "nearestMs": 51.30449299994143,
+        "pathCalls": 243,
+        "pathMs": 12.374157000042032,
+        "testedEdges": 306764,
+        "fallbacks": 0
+      },
+      "stages": {
+        "world.resolve": 0.11976815781308688,
+        "road.nearest": 0.0821986281250588,
+        "minds.prepare": 0.060777190627800334,
+        "minds.guide": 0.08336710781156853,
+        "world.avoid": 0.08433547187584053,
+        "minds.steer": 0.09292101875333855,
+        "weapons.update": 0.5305557015625026,
+        "world.update": 1.3624338734376125,
+        "matrix.updateMatrixWorld": 3.7552659937499926,
+        "road.record": 0.0014262671874462284,
+        "road.guide": 0.027722456250273808
+      },
+      "newBakes": 0,
+      "detailChanges": 36
+    },
+    {
+      "direction": "west",
+      "trajectorySha256": "4d253a7cc580d3aa3c9ae4cf11b8e0994c68139c1563966c6dbe12711f3ad82d",
+      "neighborStats": {
+        "queries": 642900,
+        "candidates": 13225046,
+        "requeries": 20604
+      },
+      "start": [
+        0,
+        0,
+        0
+      ],
+      "end": [
+        -207.8433333333319,
+        0.5499689939538257,
+        1.2726733644539236e-14
+      ],
+      "median": 12.816464999996242,
+      "p95": 15.033661000001302,
+      "max": 18.07051899999351,
+      "road": {
+        "nearestCalls": 640,
+        "nearestMs": 6.514474999967206,
+        "pathCalls": 0,
+        "pathMs": 0,
+        "testedEdges": 16573,
+        "fallbacks": 0
+      },
+      "stages": {
+        "world.resolve": 0.1357399328124302,
+        "road.nearest": 0.01222029218751004,
+        "minds.prepare": 0.06126791406128405,
+        "minds.guide": 0.08420377499886626,
+        "world.avoid": 0.11239638124919793,
+        "minds.steer": 0.07358777968693175,
+        "weapons.update": 0.5283718328124678,
+        "world.update": 1.3729653578127112,
+        "matrix.updateMatrixWorld": 3.750399906249902,
+        "road.record": 0,
+        "road.guide": 0
+      },
+      "newBakes": 0,
+      "detailChanges": 32
+    }
+  ]
+}

@@ -2,6 +2,7 @@ const esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>
 const pct=(a,b)=>Math.max(0,Math.min(100,a/b*100));
 export function createMissionUI({document,system:s,types}){
   const $=id=>document.getElementById(id),selected=new Set();let open=false,inventoryOpen=false,type='metal',signature='';
+  const text=(id,value)=>{const node=$(id);if(String(node.textContent)!==String(value))node.textContent=value;};
   const label=key=>key==='pieces'?'Energon pieces':key==='cubes'?'Energon cubes':'Metal';
   const bars=v=>`<span class="mini-vital"><span>HEALTH ${Math.ceil(v.health).toLocaleString()} / ${v.maxHealth.toLocaleString()}</span><i><b style="width:${pct(v.health,v.maxHealth)}%"></b></i></span><span class="mini-vital energy"><span>ENERGY ${Math.ceil(pct(v.energy,v.maxEnergy))}%</span><i><b style="width:${pct(v.energy,v.maxEnergy)}%"></b></i></span>`;
   function toggle(value=!open){if(value)toggleInventory(false);open=value;$('mission-panel').hidden=!open;s.adapter.clearInput?.();if(open){refresh(true);$('close-missions').focus();}else s.adapter.focus?.();}
@@ -22,18 +23,18 @@ export function createMissionUI({document,system:s,types}){
   function updateHUD(){
     const id=s.adapter.current(),v=s.vitals.get(id);if(!v)return;
     $('player-health-fill').style.width=pct(v.health,v.maxHealth)+'%';$('player-energy-fill').style.width=pct(v.energy,v.maxEnergy)+'%';
-    $('player-health-text').textContent=Math.ceil(v.health).toLocaleString()+' / '+v.maxHealth.toLocaleString();$('player-energy-text').textContent=Math.ceil(pct(v.energy,v.maxEnergy))+'%';
-    $('player-armor-state').hidden=!(v.armorMultiplier>1);$('player-armor-state').textContent='TANK ARMOR · +25% HEALTH';
-    $('player-vitals').classList.toggle('energy-low',v.energy/v.maxEnergy<.25);$('player-energy-state').textContent=v.state==='stabilizing'?'RATCHET STABILIZING':v.state==='exhausted'?'OUT OF ENERGY · RATCHET RESPONDING':v.energy/v.maxEnergy<.25?'ENERGY LOW · DRINK ENERGON':'SYSTEMS STABLE';
-    for(const key of ['metal','pieces','cubes']){$('stock-'+key).textContent=s.bagFor(id)[key];$('mission-stock-'+key).textContent=s.bagFor(id)[key];}
-    $('shared-metal-reserve').textContent=s.resources.stock.metal;
-    $('remote-omega').hidden=s.adapter.faction()!=='autobot';$('remote-omega-state').textContent=s.adapter.form('omega')===1?'OMEGA: ROCKET BASE':'OMEGA: DEPLOY BASE';
-    const bag=s.bagFor(id);$('supply-cargo').textContent=Object.entries(bag).filter(([,n])=>n).map(([k,n])=>n+' '+label(k)).join(' · ')||'Inventory empty';
-    const outputs=s.resources.nodes.filter(n=>n.source==='refinery'&&n.available).length;$('refinery-status').hidden=!outputs&&s.adapter.form('omega')!==1;$('refinery-status').textContent=outputs?outputs+' purple cubes outside · approach the stacks for your share':'Free teammates bring their pieces to Omega’s base';
-    const c=s.context();$('collect-resource').hidden=!c;$('collect-resource').textContent=c?.text||'';
-    $('mission-count').textContent=s.jobs.size?String(s.jobs.size):'J';$('mission-tracker').hidden=!s.jobs.size;
+    text('player-health-text',Math.ceil(v.health).toLocaleString()+' / '+v.maxHealth.toLocaleString());text('player-energy-text',Math.ceil(pct(v.energy,v.maxEnergy))+'%');
+    $('player-armor-state').hidden=!(v.armorMultiplier>1);text('player-armor-state','TANK ARMOR · +25% HEALTH');
+    $('player-vitals').classList.toggle('energy-low',v.energy/v.maxEnergy<.25);text('player-energy-state',v.state==='stabilizing'?'RATCHET STABILIZING':v.state==='exhausted'?'OUT OF ENERGY · RATCHET RESPONDING':v.energy/v.maxEnergy<.25?'ENERGY LOW · DRINK ENERGON':'SYSTEMS STABLE');
+    for(const key of ['metal','pieces','cubes']){text('stock-'+key,s.bagFor(id)[key]);text('mission-stock-'+key,s.bagFor(id)[key]);}
+    text('shared-metal-reserve',s.resources.stock.metal);
+    $('remote-omega').hidden=s.adapter.faction()!=='autobot';text('remote-omega-state',s.adapter.form('omega')===1?'OMEGA: ROCKET BASE':'OMEGA: DEPLOY BASE');
+    const bag=s.bagFor(id);text('supply-cargo',Object.entries(bag).filter(([,n])=>n).map(([k,n])=>n+' '+label(k)).join(' · ')||'Inventory empty');
+    const outputs=s.resources.nodes.filter(n=>n.source==='refinery'&&n.available).length;$('refinery-status').hidden=!outputs&&s.adapter.form('omega')!==1;text('refinery-status',outputs?outputs+' purple cubes outside · approach the stacks for your share':'Free teammates bring their pieces to Omega’s base');
+    const c=s.context();$('collect-resource').hidden=!c;text('collect-resource',c?.text||'');
+    text('mission-count',s.jobs.size?String(s.jobs.size):'J');$('mission-tracker').hidden=!s.jobs.size;
     const first=s.jobs.get(id)||[...s.jobs.values()].find(j=>j.type==='rescue'||j.type==='repair')||[...s.jobs.values()].find(j=>j.id!=='omega');
-    $('mission-tracker-text').textContent=first?s.adapter.name(first.id)+' · '+status(first):'';
+    text('mission-tracker-text',first?s.adapter.name(first.id)+' · '+status(first):'');
     $('drink-energon').classList.toggle('needed',v.energy/v.maxEnergy<.25);
   }
   function status(j){if(j.type==='refinery')return j.phase==='refine'?'Feeding inventory pieces into the refinery':'Going to Omega’s intake';if(j.type==='supply')return'Collecting a share from the cube stacks';if(j.type==='repair')return (j.phase==='repairing'?'Repairing ':'Traveling to repair ')+s.adapter.name(j.target);if(j.type==='rescue')return j.phase==='stabilize'?'Stabilizing '+s.adapter.name(j.target):'Driving to '+s.adapter.name(j.target);if(j.type==='medic-return')return'Returning to the stockpile';if(j.type==='omega-base')return j.desired===1?'Holding rocket base position':'Returning to robot mode';if(j.type==='energon')return j.id==='omega'?(s.adapter.ready('omega')&&s.adapter.form('omega')===1?'Rocket base active':'Deploying rocket base'):({stock:s.bagFor(j.id).pieces?'Taking own Energon piece':'Gathering an Energon piece for own inventory',base:'Walking to Omega Supreme',refine:'Making a purple Energon cube',deliver:'Cube joining the refinery stacks'}[j.phase]||j.phase);return({find:'Searching for supplies',travel:'Traveling to supplies',collect:'Collecting supplies',return:'Returning to the stockpile',unload:j.type==='pieces'?'Organizing own inventory':'Unloading metal',patrol:'Patrolling '+j.region,scan:'Scanning checkpoint'}[j.phase]||j.phase);}

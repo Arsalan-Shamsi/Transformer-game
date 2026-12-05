@@ -1,3 +1,4 @@
+import {createFormationNeighbors} from './formation-neighbors.js';
 import {personalityFor} from './transformer-personalities.js';
 import {STOREY_HEIGHT} from './base-shell.js';
 
@@ -77,10 +78,10 @@ export function createTransformerBehavior(T,{definitions,world,layout,getBase=()
   function faceIdle(state,dt,player,time){const m=state.mind;if(!m||!m.idling||state.stairRouting||state.velocity.length()>.2)return;const p=profile(m.id),outward=p.activity==='guard',dx=outward?state.root.position.x-player.position.x:player.position.x-state.root.position.x,dz=outward?state.root.position.z-player.position.z:player.position.z-state.root.position.z,target=Math.atan2(dx,dz)+Math.sin(time*.3+m.seed)*(p.activity==='observer'?.7:.2),difference=Math.atan2(Math.sin(target-state.root.rotation.y),Math.cos(target-state.root.rotation.y));state.root.rotation.y+=difference*(1-Math.exp(-dt*.75));}
   function radio(id,line,time){const panel=$('squad-radio');if(!panel)return;panel.hidden=false;$('squad-radio-name').textContent=profile(id).name.toUpperCase();$('squad-radio-line').textContent=line;lastRadio=time;radioUntil=time+5.5;radioCount++;}
   function updateUI({playerId,time,states=[],playerPosition=new T.Vector3()}){
-    const current=profile(playerId);if($('actor-personality')){$('actor-personality').textContent=current.trait;$('actor-personality').title=current.role+' · '+current.trait;}
+    const current=profile(playerId);if($('actor-personality')){const node=$('actor-personality'),title=current.role+' · '+current.trait;if(node.textContent!==current.trait)node.textContent=current.trait;if(node.title!==title)node.title=title;}
     if(playerId!==lastPlayer){lastPlayer=playerId;radio(playerId,current.lines.selected,time);}
     else if(time-lastRadio>17){const nearby=states.filter(s=>s.root.visible&&s.root.userData.actor&&s.mind&&s.root.position.distanceTo(playerPosition)<80);const state=nearby.length?nearby[radioCount%nearby.length]:null;if(state){const p=profile(state.root.userData.actor),line=state.mind.yielding||state.mind.speedCap===0?p.lines.blocked:state.mind.idling?p.lines.idle:state.roadFollowing?p.lines.driving:p.lines.regroup;radio(p.id,line,time);}}
     if($('squad-radio')&&time>=radioUntil)$('squad-radio').hidden=true;
   }
-  return{profiles,profile,prepare:memory,formation,guide,stairs,steer,faceIdle,updateUI,get radioCount(){return radioCount;}};
+  return{neighbors:createFormationNeighbors(),profiles,profile,prepare:memory,formation,guide,stairs,steer,faceIdle,updateUI,get radioCount(){return radioCount;}};
 }

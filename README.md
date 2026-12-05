@@ -1,52 +1,62 @@
-# Airport and Astrotrain railway
-
-Eastgate now has a mainland airport southeast of the city and a rail station southwest of it. The airport includes a terminal, control tower, hangar, parked airliners, gates, taxiways and a lit runway. The station's glowing **Astrotrain / Locomotive Bay** boards Astrotrain onto a continuous double-track loop after he transforms. **W / Up** accelerates, **Down** reverses, **Space** brakes, **Shift** boosts, and changing form releases the rail lock. Two passenger services and a freight train travel the parallel track, stop at the station, depart and return. See [the transport guide](docs/transport.md) for directions, controls and checks.
-
-The airport and railway update is included in this source. To create a standalone copy, run `node scripts/package-review.mjs`, then open `release/Transformers-Transport.html` in a browser with WebGL enabled. For Codespaces, use the source server command below.
-
-# Eastgate shopping district
-
-Drive north from Eastgate City along either outer avenue to a new mainland shopping district. Three malls and three grocery stores have signed storefronts, parking lots, promenades, 48 walking shoppers and 16 additional civilian vehicles. The connected district is larger than Willowbrook and smaller than Eastgate City, with solid buildings, rooftop landing surfaces and night lighting. See [the shopping district guide](docs/shopping-district.md) for directions and checks.
-
-In Codespaces, run `python3 -m http.server 8000 --bind 0.0.0.0 --directory dist` from the repository root, then open forwarded port **8000** in your browser. If you already have the game open, stop the previous server with **Ctrl+C**, run `git pull --ff-only`, restart the server, then refresh the game tab.
-
-# Willowbrook neighborhood and weapon upgrades
-
-Eastgate City now connects to Willowbrook Avenue, with small and large houses, sidewalks, walking residents and a large white mansion at the end. Visit Dr. Vale outside the mansion and press E to exchange player-earned enemy defeat tokens for upgrades to the current Transformer's weapon. HIT/MISS messages use actual shot results near the top center of the screen.
-
-Use the source launch commands below to play. To make an offline copy, run `node scripts/package-review.mjs`, then open the generated `release/Transformers-Transport.html` without a server. Autobots earn one token per Decepticon defeated; Decepticons earn one per Autobot defeated; one upgrade adds 10% of the weapon's original damage, up to ten levels. See [the Willowbrook guide](docs/willowbrook.md) for the route, controls, rules and checks.
-
-# Enemy island patrols
-
-Enemies now patrol both landmasses, drive across the sea bridge, and collect real metal and Energon into their own inventories. They deliver metal to field depots and can bring Energon to exhausted teammates. The old stationary planning state is removed; attacks retain their rare schedule. This applies to either opposing faction and all three roster presets.
-
-Use the source launch commands below to play, then choose **Battle Mode** and a cast. For a standalone copy, run `node scripts/package-review.mjs` and open the generated `release/Transformers-Transport.html` in a browser with WebGL enabled. That generated file needs no server. See [the enemy operations guide](docs/enemy-operations.md) for behavior, routes, checks and limits.
-
-# G1 model update
-
-The playable game now uses the approved showroom designs: G1 robot silhouettes, distinct car and truck bodies, and different folding sequences for each vehicle family. Optimus and existing tank/jet forms are retained. Weapon grips, rolling wheels, cassettes, combiners and distant-model rendering are connected to the new rigs. See [the G1 model guide](docs/g1-models.md) for details and checks.
-
-# Alternate-mode combat update
-
-This source update adds firing from armed alternate modes on both factions, plus 25% extra maximum health in tank and drill-tank forms. It starts from GitHub commit `c8467736e8c44e1fbf3ac8bcc54301968b9dff70` and includes the ocean, island, longer Titan strides and combiner-casualty update. Updating this repository does not publish or change the live game.
-
-To review it, extract the complete project and open a terminal in this folder. On Windows run `py -m http.server 8000 --directory dist`. On macOS/Linux run `python3 -m http.server 8000 --directory dist`. Open http://localhost:8000 in a browser with WebGL enabled. Keep the terminal running while playing. Opening index.html directly from a file browser will not load JavaScript modules correctly.
-
-In Battle Mode, X or the Fire button shoots from an armed alternate form. Hold Shift and move the pointer to aim a tank's turret, then click or press X to fire. Aircraft show the actual cannon direction with a targeting square; X fires while Shift remains boost. Megatron's held gun uses his fusion-cannon damage and fires from its own barrel. Tank transformations preserve the percentage of health remaining, so transforming repeatedly cannot repair damage. See [the alternate-mode combat guide](docs/alternate-mode-combat.md) for coverage, balance and checks.
-
-S and the Switch button cycle living, available teammates in the current faction. If you are the last survivor, you keep control and the squad panel says so; destroyed teammates are not reported as busy or waiting for Ratchet. Internal mission and casualty handoffs reject opposing-faction and destroyed characters. Temporary support medics stay outside the switch cycle, while deliberate faction buttons and roster selections still work. Reused character slots retain only their current robot model. Run `node tests/last-survivor-switch.mjs` for the Galvatron/Ratchet and Autobot regressions.
-
-To reach the new island, take the east tunnel into Eastgate City, then follow the paved road east from the city at z = 190 onto the Azure Sea Bridge. The bridge leads to Sunreach Island, with a desert highway and a dirt trail through Titanwood's giant redwoods. Aircraft can cross the ocean directly. H opens the roster; choose All Transformers to try the Titans and all combiner teams.
-
-In Battle Mode, losing a component forces an assembled combiner to separate immediately. Its surviving members stay playable with their own remaining health. Titans take distance-based, much longer steps. Other jets cruise at 576 km/h and boost to 1,440 km/h; Starscream, Thundercracker and Skywarp keep their established flight speeds. See [the update guide](docs/ocean-expansion.md) for details and checks.
-
-The existing code-only combat engine, missions, repairs, inventories, roster choices and bases remain included. The engine uses local sight, short-term memory, cover, flanking roles, bounded obstacle navigation and actual weapon rays, with no model/API requests or extra dependencies. See [the engine guide](docs/combat-engine.md) for tuning and verification. Further GitHub uploads or live publication wait for the player's explicit go-ahead.
-
----
-
 # Transformers · Grassland
 
-A self-contained static Transformers game with a grassland, connected city and forest, day and night, articulated transformations and two factions. On startup, choose the main G1 cartoon/1986 movie cast (61 Autobots and 48 Decepticons), or All Transformers (all 184 individual characters and nine combined forms already added). Every model is preloaded; presets filter deployment and selection without deleting any character. Three.js is vendored locally, with no runtime network requests or player data storage.
+A self-contained static Transformers game with 193 individual and combined character models, two factions, transformation animations, combat, missions, inventories, base building and a connected world. Choose G1 Season 1 + Omega Supreme, the main G1/1986 cast, or All Transformers. Three.js is vendored locally; the game needs no runtime network requests.
+
+## Run the current source
+
+In an existing checkout, stop the old server with **Ctrl+C**, then update and restart:
+
+```bash
+git pull --ff-only
+python3 -m http.server 8000 --bind 0.0.0.0 --directory dist
+```
+
+Open forwarded port **8000** in Codespaces, or `http://localhost:8000` locally, and refresh the game. On Windows, `py -m http.server 8000 --directory dist` also works. Keep the server running. Opening `dist/index.html` directly will not load its JavaScript modules.
+
+## Standalone game
+
+Open [Transformers-Smooth-Movement.html](release/Transformers-Smooth-Movement.html) for the same game packaged into one offline HTML file. To regenerate it:
+
+```bash
+node scripts/package-review.mjs
+```
+
+The generated file includes all styles and dependencies. It requires a browser with WebGL enabled.
+
+## Current updates
+
+- Three civilian airliners taxi, take off, cruise at 1,000 metres, land and return to their gates. Each has 1,000 HP and takes real weapon damage. Damaged flights retain their descent and ground/ocean/bridge impact effects. Airport passengers and ground traffic remain active.
+- The airport, rail station, Astrotrain boarding bay, passenger/freight trains, shopping district, Willowbrook neighborhood, island patrols and weapon workshop are included.
+- Startup prepares the world, shaders, geometry and 365 cached character poses before enabling play. Loading lasts at least 12 seconds and allows a settling interval after preparation; combat and transport schedules pause during startup.
+- Original colors, materials, lighting, shadows, resolution and the 115-metre character-detail range are retained. Automatic resolution/detail reductions are disabled.
+- Performance improvements cache static/distant transforms, batch repeated scenery and civilian parts using their original materials, reduce traffic-query and unchanged-HUD work, avoid redundant vehicle transform traversals, and use exact nearby-neighbor checks for off-road squad spacing. Populations, movement rules, controls and animations are preserved.
+
+## Guides and validation
+
+- [Flight operations and aircraft combat](docs/airport-flights.md)
+- [Airport, railway and Astrotrain controls](docs/transport.md)
+- [Loading preparation](docs/smooth-loading.md)
+- [Original-quality rendering and comparison](docs/original-quality.md)
+- [North/south movement improvement](docs/directional-movement.md)
+- [Shopping district](docs/shopping-district.md), [Willowbrook and upgrades](docs/willowbrook.md), [island operations](docs/enemy-operations.md)
+
+The `tests` directory contains geometry, timing and game-integration checks. Recent validation includes:
+
+```bash
+node tests/formation-neighbors.mjs
+node tests/alternate-weapons.mjs
+node tests/alternate-npc-combat.mjs
+node tests/smooth-loading-game.mjs
+node tests/convoy-roofs.mjs
+node tests/battle-game.mjs
+node tests/runtime-performance.mjs
+node scripts/package-review.mjs
+node tests/review-bundle.mjs
+```
+
+Directional comparisons record identical player/follower trajectories with reduced CPU time. Scene-data checks compare geometry, materials, transforms, camera, lighting/fog inputs and HUD values. These Node renderer fixtures do not measure GPU FPS or replace testing on the player's hardware. See the benchmark and parity JSON reports in `docs` for methods and limitations. The user confirmed the latest standalone movement build works.
+
+Updating this repository changes source and the downloadable standalone file. Live-site deployment remains a separate action.
 
 ## Play
 

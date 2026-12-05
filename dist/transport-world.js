@@ -1,4 +1,5 @@
 import {createRailTraffic} from './rail-traffic.js';
+import {createCivilianFlights} from './civilian-flights.js';
 
 export function createTransportWorld(T,{root,layout,colliders,laserSurfaces,lamps,sign,windowMats}) {
   const group=new T.Group();group.name='Airport and railway';root.add(group);
@@ -62,7 +63,6 @@ export function createTransportWorld(T,{root,layout,colliders,laserSurfaces,lamp
       box(plane,'Airliner undercarriage',[.5,2,.6],steel,[side*3,1.6,-4]);box(plane,'Airliner landing wheel',[.65,1,1.8],dark,[side*3,.8,-4]);
     }
     box(plane,'Nose landing wheel',[.65,1,1.3],dark,[0,.8,15]);
-    colliders.push({x,z,hx:2.2,hz:29,height:12.5,kind:'aircraft'});colliders.push({x,z:z-2,hx:17,hz:2.8,height:4.5,kind:'aircraft'});
   }
   for(const [i,x]of [1960,2100,2240].entries()){
     airplane(x,948,[blue,mat('#aa5a49'),mat('#65936e')][i],i+1);
@@ -125,8 +125,10 @@ export function createTransportWorld(T,{root,layout,colliders,laserSurfaces,lamp
     mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();b.parent.add(mesh);
   }
   const rail=createRailTraffic(T,{root:tracks,layout,windowMats});
+  const flights=createCivilianFlights(T,{root:airport,layout,aircraft});
   function update(dt,elapsed,actors) {
     rail.update(dt,actors);
+    flights.update(dt,actors[0]?.position);
     for(const c of crossings){const active=rail.trains.some(t=>t.cars.some(car=>Math.hypot(car.model.position.x-c.x,car.model.position.z-c.z)<125));for(const lamp of c.signals)lamp.visible=!active||Math.floor(elapsed*3)%2===0;}
   }
   const protectedBounds=[a.bounds,s.bounds];
@@ -135,5 +137,5 @@ export function createTransportWorld(T,{root,layout,colliders,laserSurfaces,lamp
     // Reserve the continuous rail corridor, including outside the two hubs.
     return !course.samples.some(p=>p.position.x>bounds.minX-15&&p.position.x<bounds.maxX+15&&p.position.z>bounds.minZ-15&&p.position.z<bounds.maxZ+15);
   }
-  return {root:group,airport,station,tracks,buildings,aircraft,runway,runwayLights,landings,pedestrianRoutes,rail,crossings,canPrepare,update};
+  return {root:group,airport,station,tracks,buildings,aircraft,runway,runwayLights,landings,pedestrianRoutes,rail,flights,crossings,canPrepare,update};
 }

@@ -1,0 +1,531 @@
+{
+  "method": "100 frames per scenario; Node game logic plus Three.js matrix updates; no GPU, drawing, or exhaustive test-only transform assertions. Before and after use the same gameplay input sequence. Baseline was captured with Node CPU sampling enabled; timings are approximate.",
+  "results": {
+    "before": [
+      {
+        "objects": 45037,
+        "meshes": 37097,
+        "visibleMeshes": 23824
+      },
+      {
+        "label": "all-cast idle",
+        "frames": 100,
+        "median": 33.99573000000055,
+        "p95": 38.19779100000051,
+        "max": 41.11673300000075,
+        "stages": {
+          "weapons.restore": {
+            "ms": 0.2833381099999497,
+            "calls": 1
+          },
+          "missions.update": {
+            "ms": 0.8060126500000478,
+            "calls": 1
+          },
+          "battle.update": {
+            "ms": 0.003595479999912641,
+            "calls": 1
+          },
+          "world.resolve": {
+            "ms": 0.32060375999917595,
+            "calls": 189.14
+          },
+          "world.surfaceAt": {
+            "ms": 0.14703516999770727,
+            "calls": 211
+          },
+          "minds.prepare": {
+            "ms": 0.043569850000858425,
+            "calls": 105
+          },
+          "minds.formation": {
+            "ms": 0.047128710000015415,
+            "calls": 105
+          },
+          "minds.guide": {
+            "ms": 0.8395024400003058,
+            "calls": 105
+          },
+          "world.avoid": {
+            "ms": 0.07577711000043565,
+            "calls": 103
+          },
+          "minds.steer": {
+            "ms": 0.05073281000066345,
+            "calls": 105
+          },
+          "weapons.update": {
+            "ms": 1.1224266500000157,
+            "calls": 1
+          },
+          "civilians.update": {
+            "ms": 2.0856532400000107,
+            "calls": 1
+          },
+          "transport.update": {
+            "ms": 0.09580135000003792,
+            "calls": 1
+          },
+          "world.update": {
+            "ms": 2.2343648899999606,
+            "calls": 1
+          },
+          "headlights.update": {
+            "ms": 0.07653591999995114,
+            "calls": 1
+          },
+          "minds.updateUI": {
+            "ms": 0.003143889999973908,
+            "calls": 1
+          },
+          "missions.updateWorldBars": {
+            "ms": 0.18218604999994567,
+            "calls": 1
+          },
+          "scene.updateMatrixWorld": {
+            "ms": 9.16399933999981,
+            "calls": 1
+          }
+        }
+      },
+      {
+        "label": "all-cast driving",
+        "frames": 100,
+        "median": 33.873210999998264,
+        "p95": 42.28780899999947,
+        "max": 47.83272399999987,
+        "stages": {
+          "weapons.restore": {
+            "ms": 0.06297981999996409,
+            "calls": 1
+          },
+          "missions.update": {
+            "ms": 0.7605765200000314,
+            "calls": 1
+          },
+          "battle.update": {
+            "ms": 0.0033511700000235576,
+            "calls": 1
+          },
+          "world.resolve": {
+            "ms": 0.14461692999966544,
+            "calls": 104
+          },
+          "world.surfaceAt": {
+            "ms": 0.16574514999945678,
+            "calls": 213.76
+          },
+          "minds.prepare": {
+            "ms": 0.04281775999877937,
+            "calls": 105
+          },
+          "minds.formation": {
+            "ms": 0.0497663600001033,
+            "calls": 105
+          },
+          "minds.guide": {
+            "ms": 0.07354736999985106,
+            "calls": 105
+          },
+          "world.avoid": {
+            "ms": 0.09954706000044097,
+            "calls": 103
+          },
+          "minds.steer": {
+            "ms": 0.044047539999464785,
+            "calls": 105
+          },
+          "weapons.update": {
+            "ms": 0.38041814000000157,
+            "calls": 1
+          },
+          "civilians.update": {
+            "ms": 2.169661739999956,
+            "calls": 1
+          },
+          "transport.update": {
+            "ms": 0.08799358999998731,
+            "calls": 1
+          },
+          "world.update": {
+            "ms": 2.3126855400000568,
+            "calls": 1
+          },
+          "headlights.update": {
+            "ms": 0.07710406999987754,
+            "calls": 1
+          },
+          "minds.updateUI": {
+            "ms": 0.0030927599998722146,
+            "calls": 1
+          },
+          "missions.updateWorldBars": {
+            "ms": 0.16878485999986878,
+            "calls": 1
+          },
+          "scene.updateMatrixWorld": {
+            "ms": 9.66492012000006,
+            "calls": 1
+          }
+        }
+      },
+      {
+        "label": "s1 idle",
+        "frames": 100,
+        "median": 12.296962000000349,
+        "p95": 16.63660499999969,
+        "max": 27.831732999999076,
+        "stages": {
+          "weapons.restore": {
+            "ms": 0.27135013999984947,
+            "calls": 1
+          },
+          "missions.update": {
+            "ms": 0.5014751399999295,
+            "calls": 1
+          },
+          "battle.update": {
+            "ms": 0.004221579999866662,
+            "calls": 1
+          },
+          "world.resolve": {
+            "ms": 0.1511655599990263,
+            "calls": 49.34
+          },
+          "world.surfaceAt": {
+            "ms": 0.03664733999830787,
+            "calls": 51
+          },
+          "minds.prepare": {
+            "ms": 0.015916429999306272,
+            "calls": 25
+          },
+          "minds.formation": {
+            "ms": 0.017666899998584996,
+            "calls": 25
+          },
+          "minds.guide": {
+            "ms": 0.18260207000028458,
+            "calls": 25
+          },
+          "world.avoid": {
+            "ms": 0.0290094300004057,
+            "calls": 25
+          },
+          "minds.steer": {
+            "ms": 0.020180480000562967,
+            "calls": 25
+          },
+          "weapons.update": {
+            "ms": 0.9128236299999116,
+            "calls": 1
+          },
+          "civilians.update": {
+            "ms": 1.7731004900001062,
+            "calls": 1
+          },
+          "transport.update": {
+            "ms": 0.07834275000004709,
+            "calls": 1
+          },
+          "world.update": {
+            "ms": 1.9014831199999753,
+            "calls": 1
+          },
+          "headlights.update": {
+            "ms": 0.032578900000153226,
+            "calls": 1
+          },
+          "minds.updateUI": {
+            "ms": 0.004014429999842833,
+            "calls": 1
+          },
+          "missions.updateWorldBars": {
+            "ms": 0.047684860000154004,
+            "calls": 1
+          },
+          "scene.updateMatrixWorld": {
+            "ms": 6.042014649999946,
+            "calls": 1
+          }
+        }
+      }
+    ],
+    "after": [
+      {
+        "objects": 45037,
+        "meshes": 37097,
+        "visibleMeshes": 22186
+      },
+      {
+        "label": "all-cast idle",
+        "frames": 100,
+        "median": 13.479852000000392,
+        "p95": 15.079428000000007,
+        "max": 20.379617000000508,
+        "stages": {
+          "weapons.restore": {
+            "ms": 0.20864877000004525,
+            "calls": 1
+          },
+          "missions.update": {
+            "ms": 0.7466016400000717,
+            "calls": 1
+          },
+          "battle.update": {
+            "ms": 0.0035822700000153417,
+            "calls": 1
+          },
+          "world.resolve": {
+            "ms": 0.24645443999939742,
+            "calls": 189.14
+          },
+          "world.surfaceAt": {
+            "ms": 0.1334143499996935,
+            "calls": 211
+          },
+          "minds.prepare": {
+            "ms": 0.03235968000014509,
+            "calls": 105
+          },
+          "minds.formation": {
+            "ms": 0.03444929999976012,
+            "calls": 105
+          },
+          "minds.guide": {
+            "ms": 0.6187045199990916,
+            "calls": 105
+          },
+          "world.avoid": {
+            "ms": 0.061360779999586154,
+            "calls": 103
+          },
+          "minds.steer": {
+            "ms": 0.04137469999926907,
+            "calls": 105
+          },
+          "weapons.update": {
+            "ms": 0.6815486200000214,
+            "calls": 1
+          },
+          "civilians.update": {
+            "ms": 2.0351703000000088,
+            "calls": 1
+          },
+          "transport.update": {
+            "ms": 0.08561588999997184,
+            "calls": 1
+          },
+          "world.update": {
+            "ms": 2.168760039999979,
+            "calls": 1
+          },
+          "headlights.update": {
+            "ms": 0.07254452000001038,
+            "calls": 1
+          },
+          "minds.updateUI": {
+            "ms": 0.0028152299999783283,
+            "calls": 1
+          },
+          "missions.updateWorldBars": {
+            "ms": 0.18073014000000512,
+            "calls": 1
+          },
+          "scene.updateMatrixWorld": {
+            "ms": 2.8798230600000534,
+            "calls": 1
+          }
+        }
+      },
+      {
+        "label": "all-cast driving",
+        "frames": 100,
+        "median": 14.93701400000009,
+        "p95": 22.41071000000011,
+        "max": 32.49649700000009,
+        "stages": {
+          "weapons.restore": {
+            "ms": 0.09496650999997655,
+            "calls": 1
+          },
+          "missions.update": {
+            "ms": 0.7358485599999767,
+            "calls": 1
+          },
+          "battle.update": {
+            "ms": 0.0035892199999034346,
+            "calls": 1
+          },
+          "world.resolve": {
+            "ms": 0.1183901999993941,
+            "calls": 104
+          },
+          "world.surfaceAt": {
+            "ms": 0.13801267000002554,
+            "calls": 213.76
+          },
+          "minds.prepare": {
+            "ms": 0.03860454000036043,
+            "calls": 105
+          },
+          "minds.formation": {
+            "ms": 0.04369550000052186,
+            "calls": 105
+          },
+          "minds.guide": {
+            "ms": 0.05757227000036437,
+            "calls": 105
+          },
+          "world.avoid": {
+            "ms": 0.07697612000010849,
+            "calls": 103
+          },
+          "minds.steer": {
+            "ms": 0.03229280000014114,
+            "calls": 105
+          },
+          "weapons.update": {
+            "ms": 0.36429161999996723,
+            "calls": 1
+          },
+          "civilians.update": {
+            "ms": 2.0634790399999474,
+            "calls": 1
+          },
+          "transport.update": {
+            "ms": 0.08269466000003377,
+            "calls": 1
+          },
+          "world.update": {
+            "ms": 2.1984259899999414,
+            "calls": 1
+          },
+          "headlights.update": {
+            "ms": 0.07489220000003115,
+            "calls": 1
+          },
+          "minds.updateUI": {
+            "ms": 0.002959530000043742,
+            "calls": 1
+          },
+          "missions.updateWorldBars": {
+            "ms": 0.1794327900000644,
+            "calls": 1
+          },
+          "scene.updateMatrixWorld": {
+            "ms": 2.9559957799999754,
+            "calls": 1
+          }
+        }
+      },
+      {
+        "label": "s1 idle",
+        "frames": 100,
+        "median": 6.96463600000061,
+        "p95": 8.313912999999957,
+        "max": 16.453215999999884,
+        "stages": {
+          "weapons.restore": {
+            "ms": 0.18163415000000896,
+            "calls": 1
+          },
+          "missions.update": {
+            "ms": 0.44887794000007486,
+            "calls": 1
+          },
+          "battle.update": {
+            "ms": 0.004217190000035771,
+            "calls": 1
+          },
+          "world.resolve": {
+            "ms": 0.08896047999904112,
+            "calls": 49.34
+          },
+          "world.surfaceAt": {
+            "ms": 0.032503829999259326,
+            "calls": 51
+          },
+          "minds.prepare": {
+            "ms": 0.012745939999986149,
+            "calls": 25
+          },
+          "minds.formation": {
+            "ms": 0.01230595999964862,
+            "calls": 25
+          },
+          "minds.guide": {
+            "ms": 0.11858324999986508,
+            "calls": 25
+          },
+          "world.avoid": {
+            "ms": 0.020953280000376252,
+            "calls": 25
+          },
+          "minds.steer": {
+            "ms": 0.01378891999980624,
+            "calls": 25
+          },
+          "weapons.update": {
+            "ms": 0.4979834900000242,
+            "calls": 1
+          },
+          "civilians.update": {
+            "ms": 1.5596988299999248,
+            "calls": 1
+          },
+          "transport.update": {
+            "ms": 0.09293310000004568,
+            "calls": 1
+          },
+          "world.update": {
+            "ms": 1.7000917499999377,
+            "calls": 1
+          },
+          "headlights.update": {
+            "ms": 0.02739822000006825,
+            "calls": 1
+          },
+          "minds.updateUI": {
+            "ms": 0.003365620000004128,
+            "calls": 1
+          },
+          "missions.updateWorldBars": {
+            "ms": 0.049665539999987234,
+            "calls": 1
+          },
+          "scene.updateMatrixWorld": {
+            "ms": 2.693935189999847,
+            "calls": 1
+          }
+        }
+      }
+    ]
+  },
+  "summary": [
+    {
+      "scenario": "all-cast idle",
+      "before_median_ms": 34.0,
+      "after_median_ms": 13.48,
+      "before_p95_ms": 38.2,
+      "after_p95_ms": 15.08,
+      "median_reduction_percent": 60.3
+    },
+    {
+      "scenario": "all-cast driving",
+      "before_median_ms": 33.87,
+      "after_median_ms": 14.94,
+      "before_p95_ms": 42.29,
+      "after_p95_ms": 22.41,
+      "median_reduction_percent": 55.9
+    },
+    {
+      "scenario": "s1 idle",
+      "before_median_ms": 12.3,
+      "after_median_ms": 6.96,
+      "before_p95_ms": 16.64,
+      "after_p95_ms": 8.31,
+      "median_reduction_percent": 43.4
+    }
+  ]
+}
